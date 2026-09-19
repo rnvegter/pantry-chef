@@ -1,24 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pantry Chef">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="11 1 40 59" role="img" aria-label="Pantry Chef">
   <title>Pantry Chef</title>
-  <!-- A store-cupboard jar with something growing out of it, cut from a solid
-       tile. Nothing here is a hairline, so the mark keeps its weight at any
-       size; the lid band and the contents line are cut out too, which is what
-       gives it detail without anything thin enough to disappear. -->
+  <!-- A preserve jar dressed as a gift: gingham over the lid, string round the
+       neck, a sprig of basil tucked under it. Cobalt glass, like the rim of
+       an enamel dish. The favicon is a plainer cut of the same drawing. -->
   <style>
-    .tile { fill: #4a7c3f; }
-    .cut  { fill: #ffffff; }
+    .glass, .edge { fill: #2346A0; } .edge { fill: url(#gingham); stroke: #2346A0; stroke-width: .8; stroke-linejoin: round; }
+    .shine { fill: #FBFBF9; opacity: .35; } .tag { fill: #FBFBF9; }
+    .sprig { fill: #3E7A45; } .stem { fill: none; stroke: #3E7A45; stroke-width: 1.7; stroke-linecap: round; }
+    .string { fill: #1D2027; } .g0 { fill: #fff; } .g1 { fill: #2346A0; opacity: .45; }
     @media (prefers-color-scheme: dark) {
-      .tile { fill: #9ac97f; }
-      .cut  { fill: #13170f; }
+      .glass { fill: #8FA8F0; } .edge { stroke: #8FA8F0; }
+      .shine, .tag { fill: #16181D; } .sprig { fill: #86C98E; } .stem { stroke: #86C98E; }
+      .string { fill: #ECEDEA; } .g0 { fill: #ECEDEA; } .g1 { fill: #8FA8F0; opacity: .6; }
     }
   </style>
-  <rect class="tile" width="64" height="64" rx="15"/>
-  <g transform="translate(0 1.6)">
-  <rect class="cut" x="21" y="17.4" width="22" height="5.2" rx="2.4"/>
-  <path class="cut" d="M24.6 22.6h14.8c2.2 2.8 4.1 4.8 4.1 8.4v12A6.6 6.6 0 0 1 36.9 49.6H27.1A6.6 6.6 0 0 1 20.5 43V31c0-3.6 1.9-5.6 4.1-8.4z"/>
-    <rect class="tile" x="22.6" y="35.2" width="18.8" height="2.1" rx="1.05"/>
-  <rect class="cut" x="30.80" y="8.6" width="2.4" height="9.4" rx="1.20"/>
-  <path class="cut" d="M31.6 12.6c-4.2-.4-7.3-4-6.9-8.2 4.2.4 7.3 4 6.9 8.2z"/>
-  <path class="cut" d="M32.4 12.6c-.4-4.2 2.7-7.8 6.9-8.2.4 4.2-2.7 7.8-6.9 8.2z"/>
+  <defs>
+    <pattern id="gingham" width="5" height="5" patternUnits="userSpaceOnUse">
+      <rect class="g0" width="5" height="5"/>
+      <rect class="g1" width="2.5" height="5"/>
+      <rect class="g1" width="5" height="2.5"/>
+    </pattern>
+  </defs>
+  <g>
+    <path class="glass" d="M18 31c0-3.3 2.2-5.5 5-5.5h18c2.8 0 5 2.2 5 5.5v20c0 4.4-3.1 7.5-7.5 7.5h-13C21.1 58.5 18 55.4 18 51z"/>
+    <rect class="shine" x="21.6" y="33" width="2.6" height="17" rx="1.3"/>
+    <rect class="tag" x="26.5" y="38" width="15" height="10" rx="2"/>
+    <path class="edge" d="M16.5 26 20 18.2C22 13.6 42 13.6 44 18.2L47.5 26 46 28.4 44.5 26 43 28.4 41.5 26 40 28.4 38.5 26 37 28.4 35.5 26 34 28.4 32.5 26 31 28.4 29.5 26 28 28.4 26.5 26 25 28.4 23.5 26 22 28.4 20.5 26 19 28.4 17.5 26z"/>
+    <path class="stem" d="M26 23.4 15.2 6.8"/>
+    <path class="sprig" d="M19.6 13.4c-3.6-.1-6.2-2.2-6.9-5.2 3.4-.2 6.3 1.8 6.9 5.2z"/>
+    <path class="sprig" d="M20.4 14.8c.6-3.5 3-5.6 6-6-.1 3.3-2.4 5.8-6 6z"/>
+    <path class="sprig" d="M16.8 9.2c-2.6-1.3-3.7-3.7-3.3-6.3 2.4.9 3.8 3.3 3.3 6.3z"/>
+    <rect class="string" x="18.2" y="22.2" width="27.6" height="2.3" rx="1.15"/>
   </g>
 </svg>

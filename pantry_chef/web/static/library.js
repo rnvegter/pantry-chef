@@ -152,7 +152,7 @@ async function load() {
   const s = data.stats;
 
   $("stats").textContent =
-    `${s.recipes.toLocaleString()} recipes from ${s.books.toLocaleString()} books`;
+    `${s.recipes.toLocaleString()} recipes from ${s.books.toLocaleString()} books.`;
   $("dbPath").textContent = data.database;
 
   $("sources").innerHTML = data.sources.length ? `<table>

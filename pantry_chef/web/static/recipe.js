@@ -21,23 +21,11 @@ function clampScale(value) {
 }
 
 const ICONS = {
-  servings: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
-    <path d="M6 2v9M4 2v4a2 2 0 0 0 4 0V2M6 11v11"/>
-    <path d="M17 2c-1.5 2-2 4-2 6s.5 3 2 3 2-1 2-3-.5-4-2-6zM17 11v11"/></svg>`,
-  time: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
-    <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
-  difficulty: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
-    <path d="M6 20h12v-3H6zM6 17c-2.5-1-4-3-4-5.5A5.5 5.5 0 0 1 8.5 6a4.8 4.8 0 0 1 7 0
-       A5.5 5.5 0 0 1 22 11.5c0 2.5-1.5 4.5-4 5.5"/></svg>`,
-  count: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
-    <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>`,
-  cook: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M3 11h18M5 11v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6M9 11V8a3 3 0 0 1 6 0v3"/></svg>`,
+  // A pan for cooking, a basket for shopping: one picture per job.
+  cook: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor"
+    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 12h13v4a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM16 13h5"/>
+    <path d="M8 8c0-1.5 1-1.5 1-3M12 8c0-1.5 1-1.5 1-3"/></svg>`,
 };
 
 // Most specific first: a dessert filed under "lunch" should read as dessert.
@@ -114,24 +102,32 @@ function servingsCell(r) {
   else if (book && book !== String(target)) from = book;       // "4 to 6", "8 scones"
 
   const less = nextScale(r, -1), more = nextScale(r, +1);
-  return `${ICONS.servings}<div class="k">Servings</div>
-    <div class="v stepper${r.scale !== 1 ? " scaled" : ""}">
+  return `<dt>${target ? "Serves" : "Amounts"}</dt>
+    <dd><span class="stepper${r.scale !== 1 ? " scaled" : ""}">
       <button type="button" class="step" data-scale="${less}" ${less === r.scale ? "disabled" : ""}
               aria-label="Fewer servings">−</button>
       <output aria-live="polite" aria-label="Servings">${esc(value)}</output>
       <button type="button" class="step" data-scale="${more}" ${more === r.scale ? "disabled" : ""}
               aria-label="More servings">+</button>
-    </div>
-    ${from ? `<div class="from">${esc(from)}</div>` : ""}`;
+    </span></dd>
+    ${from ? `<dd class="from">${esc(from)}</dd>` : ""}`;
 }
 
-function ingredientItems(r) {
+/** One row per ingredient: the amount in its own column, so every number can be
+ *  seen to change when the servings do. */
+function ingredientRows(r) {
   return (r.ingredients || []).map(i => {
     const classes = [i.have ? "have" : "", i.staple ? "staple" : ""].filter(Boolean).join(" ");
     const note = i.unscaled
-      ? `<span class="why unscaled">amount not adjusted — scale by eye</span>`
-      : i.staple ? `<span class="why">store cupboard</span>` : "";
-    return `<li class="${classes}">${esc(i.line || i.display)}${note}</li>`;
+      ? `<span class="why unscaled">Amount not adjusted: scale it by eye</span>`
+      : i.staple ? `<span class="why">Store cupboard</span>` : "";
+    const got = i.have
+      ? ` <span class="got" aria-hidden="true">✓</span><span class="sr-only">(you have this)</span>` : "";
+    const item = i.item ?? (i.line || i.display);
+    // A number stays on the line with its unit: "2 tablespoons", not "2 / tablespoons".
+    const amount = esc(i.amount).replace(/^(\S+) (\S+)/, "$1&nbsp;$2");
+    return `<tr class="${classes}"><td class="amt">${amount}</td>`
+      + `<td>${esc(item)}${got}${note}</td></tr>`;
   }).join("");
 }
 
@@ -151,7 +147,7 @@ function methodNote(r) {
 /** Redraw only what scaling changes, so the photo and scroll position stay put. */
 function paintScaled(r) {
   document.getElementById("servingsFact").innerHTML = servingsCell(r);
-  document.getElementById("ingredientList").innerHTML = ingredientItems(r);
+  document.getElementById("ingredientList").innerHTML = ingredientRows(r);
   const note = document.getElementById("scaleNote");
   note.innerHTML = scaleNote(r);
   note.hidden = r.scale === 1;
@@ -164,7 +160,7 @@ function paintScaled(r) {
 
 // --- the shopping list ---------------------------------------------------------
 
-const BASKET = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+const BASKET = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"
   stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M3 9h18l-1.6 9.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8zM8 9l3-5M16 9l-3-5"/></svg>`;
 
@@ -257,59 +253,54 @@ async function load() {
 
   const caveat = [
     r.diet_caveats || "",
-    r.n_unknown ? `${r.n_unknown} ingredient${r.n_unknown > 1 ? "s" : ""} not recognised, so the allergen list may be incomplete` : "",
-  ].filter(Boolean).join(" · ");
+    r.n_unknown ? `${r.n_unknown} ingredient${r.n_unknown > 1 ? "s" : ""} not recognised, so the allergen list may be incomplete.` : "",
+  ].filter(Boolean).join(" ");
+  const shelf = category.charAt(0).toUpperCase() + category.slice(1);
 
   document.getElementById("page").innerHTML = `
-    <div class="card-page">
-      <div class="eyebrow">${esc(category)}</div>
+    <article class="card-page">
+      <p class="shelf">${esc(shelf)}, from <em>${esc(r.book)}</em>${r.page ? `, page ${r.page}` : ""}</p>
       <h2 class="recipe-title">${esc(r.title)}</h2>
-      <div class="byline">
-        from <b>${esc(r.book)}</b>${r.page ? `, page ${r.page}` : ""}
-      </div>
       <p class="edit-notice" id="editNotice" role="status" hidden></p>
       ${r.edit && r.edit.edited ? `<p class="edited-note">Corrected by you: ${
         esc(r.edit.fields.map(f => EDIT_NAMES[f] || f).join(", "))}.
-        <button type="button" class="linkish" data-edit-open>Edit</button> ·
-        <button type="button" class="linkish" id="undoEdits">Go back to the book’s version</button></p>`
+        <button type="button" class="linkish" data-edit-open>Edit</button> or
+        <button type="button" class="linkish" id="undoEdits">go back to the book’s version</button></p>`
         : ""}
+      ${tags.length ? `<div class="tags">${tags.join("")}</div>` : ""}
 
-      <div class="tags">${tags.join("")}</div>
-
-      ${r.has_image ? `<img class="hero" id="heroImage" src="${esc(r.image_url)}"
-           alt="${esc(r.title)}" loading="lazy">` : ""}
-
-      <div class="facts">
-        <div id="servingsFact"></div>
-        <div>${ICONS.time}<div class="k">Time</div>
-          <div class="v">${esc(fmtTime(r.total_minutes, r.time_is_estimate))}</div></div>
-        <div>${ICONS.difficulty}<div class="k">Difficulty</div>
-          <div class="v">${esc(r.difficulty || "—")}</div></div>
-        <div>${ICONS.count}<div class="k">Ingredients</div>
-          <div class="v">${(r.ingredients || []).length}</div></div>
-      </div>
-
-      <div class="cook-cta">
-        ${hasSteps ? `<button type="button" class="go" id="cookStart">${ICONS.cook}Start cooking</button>` : ""}
-        <button type="button" class="ghost shop-toggle" id="shopToggle"></button>
-        ${hasSteps ? `<span class="note">One step at a time, large enough to read from the stove${
-          timerCount ? `, with ${timerCount} timer${timerCount === 1 ? "" : "s"} ready to start` : ""}.</span>` : ""}
+      <div class="top${r.has_image ? "" : " no-photo"}">
+        ${r.has_image ? `<img class="hero" id="heroImage" src="${esc(r.image_url)}"
+             alt="${esc(r.title)}" loading="lazy">` : ""}
+        <div>
+          <dl class="facts">
+            <div id="servingsFact"></div>
+            <div><dt>Time</dt><dd>${esc(fmtTime(r.total_minutes, r.time_is_estimate))}</dd></div>
+            <div><dt>Difficulty</dt><dd>${esc(r.difficulty || "—")}</dd></div>
+          </dl>
+          <div class="cook-cta">
+            ${hasSteps ? `<button type="button" class="go" id="cookStart">${ICONS.cook}Start cooking</button>` : ""}
+            <button type="button" class="shop-toggle" id="shopToggle"></button>
+            ${hasSteps ? `<p class="note">One step at a time, large enough to read from the stove${
+              timerCount ? `, with ${timerCount} timer${timerCount === 1 ? "" : "s"} ready to start` : ""}.</p>` : ""}
+          </div>
+        </div>
       </div>
 
       <div class="columns">
-        <div class="ingredients">
+        <section class="ingredients">
           <h2>Ingredients</h2>
           <p class="scale-note" id="scaleNote" hidden></p>
-          <ul id="ingredientList"></ul>
-        </div>
-        <div class="directions">
-          <h2>Directions</h2>
+          <table class="ing-table"><tbody id="ingredientList"></tbody></table>
+        </section>
+        <section class="directions">
+          <h2>Method</h2>
           <p class="method-note" id="methodNote" hidden></p>
           ${steps}
-        </div>
+        </section>
       </div>
 
-      ${caveat ? `<div class="source" style="color:var(--warn)">${esc(caveat)}</div>` : ""}
+      ${caveat ? `<p class="caveat">${esc(caveat)}</p>` : ""}
 
       <div class="tools">
         <span class="note">Amounts shown in ${units === "metric" ? "metric" : "the book's original units"}.</span>
@@ -323,12 +314,9 @@ async function load() {
         <button class="ghost" id="print">Print</button>
       </div>
 
-      <div class="source">
-        <b>${esc(r.book)}</b>${r.page ? ` · page ${r.page}` : ""}
-        ${r.time_is_estimate ? ` · time is estimated, not stated in the book —
-          <button type="button" class="linkish" data-edit-open>correct it</button>` : ""}
-      </div>
-    </div>`;
+      ${r.time_is_estimate ? `<p class="source">The time is an estimate; the book doesn’t give one.
+        <button type="button" class="linkish" data-edit-open>Correct it</button></p>` : ""}
+    </article>`;
 
   paintScaled(r);
 

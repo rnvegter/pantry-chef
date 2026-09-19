@@ -6,78 +6,60 @@
 <title>Recipe · Pantry Chef</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/fonts/fonts.css">
 <link rel="stylesheet" href="/static/app.css">
 <link rel="stylesheet" href="/static/cook.css">
 <style>
-.card-page {
-  max-width: 880px; margin: 0 auto; padding: 34px 30px 60px;
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: 18px; margin-top: 26px; margin-bottom: 40px;
-}
-.eyebrow {
-  display: flex; align-items: center; gap: 18px;
-  font-family: Georgia, "Iowan Old Style", serif;
-  font-size: 15px; letter-spacing: 0.34em; text-transform: uppercase;
-  font-weight: 700; justify-content: center;
-}
-.eyebrow::before, .eyebrow::after {
-  content: ""; flex: 1; height: 2px; background: var(--ink);
-}
+.card-page { max-width: 1000px; margin: 0 auto 40px; }
+.shelf { color: var(--muted); font-size: 15px; margin: 4px 0 6px; }
+.shelf em { color: var(--ink); }
 .recipe-title {
-  font-family: "Snell Roundhand", "Brush Script MT", "Segoe Script",
-               "Bradley Hand", cursive;
-  font-size: clamp(38px, 7vw, 62px); font-weight: 600;
-  text-align: center; margin: 10px 0 4px; line-height: 1.15;
-  letter-spacing: 0.01em;
+  font: 600 clamp(34px, 5.4vw, 48px)/1.08 var(--serif); letter-spacing: -0.02em;
+  margin: 0 0 20px; max-width: 20ch; text-wrap: balance;
 }
-.byline { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 26px; }
-.byline a { color: var(--accent); text-decoration: none; }
 
+.top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: start; }
+.top.no-photo { grid-template-columns: 1fr; }
 .hero {
-  width: 100%; aspect-ratio: 3 / 2; object-fit: cover;
-  border-radius: 14px; display: block; margin-bottom: 26px;
-  background: var(--accent-soft);
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+  border-radius: 14px; display: block; background: var(--accent-soft);
 }
 
 .facts {
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink);
-  padding: 16px 0 14px; margin-bottom: 30px; text-align: center;
+  display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 0 0 24px;
 }
-.facts div + div { border-left: 1px solid var(--line); }
-.facts svg { display: block; margin: 0 auto 8px; }
-.facts .k {
-  font-family: Georgia, serif; font-size: 12px; letter-spacing: 0.13em;
-  text-transform: uppercase; color: var(--muted);
-}
-.facts .v { font-size: 16px; margin-top: 2px; }
+.facts dt { font-size: 14px; color: var(--muted); }
+.facts dd { margin: 0; font: 600 22px/1.25 var(--serif); }
+.facts dd.from { font: 400 13px/1.4 var(--sans); color: var(--muted); margin-top: 3px; }
 
 /* Servings: a stepper in place of the number. */
 .stepper { display: inline-flex; align-items: center; gap: 10px; }
 .stepper .step {
-  width: 30px; height: 30px; padding: 0; border-radius: 999px;
+  width: 32px; height: 32px; padding: 0; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-  font: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+  font: 400 18px/1 var(--sans); cursor: pointer;
 }
 .stepper .step:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-.stepper .step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stepper .step:disabled { opacity: .35; cursor: default; }
-.stepper output { min-width: 2.4ch; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stepper output { min-width: 2.4ch; text-align: center; font-variant-numeric: tabular-nums lining-nums; }
 .stepper.scaled output { color: var(--accent); }
-.facts .from { font-size: 12px; color: var(--muted); margin-top: 3px; }
 
-.cook-cta {
-  display: flex; align-items: center; justify-content: center; gap: 14px;
-  flex-wrap: wrap; margin: -6px 0 30px; text-align: center;
+.cook-cta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cook-cta .go, .shop-toggle {
+  display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; font-size: 16px;
+  border-radius: 12px;
 }
-.cook-cta .go { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; font-size: 16px; }
-.cook-cta .note { flex-basis: 100%; }
-.shop-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; }
-.shop-toggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-.scale-note { font-size: 13px; color: var(--accent); margin: -8px 0 12px; }
-.method-note { font-size: 13px; color: var(--muted); text-align: center; margin: -8px 0 16px; }
-.ingredients li .why.unscaled { color: var(--warn); }
+.cook-cta svg { width: 18px; height: 18px; flex: none; }
+.cook-cta .note { flex-basis: 100%; margin: 6px 0 0; }
+.shop-toggle {
+  background: none; color: var(--accent); border: 2px solid var(--accent);
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.shop-toggle:hover { background: var(--accent-soft); }
+.shop-toggle[aria-pressed="true"] { background: var(--accent-soft); }
+.shop-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.scale-note { font-size: 14px; color: var(--accent); margin: 0 0 10px; }
 .linkish {
   background: none; border: 0; padding: 0; font: inherit; color: var(--accent);
   text-decoration: underline; cursor: pointer;
@@ -85,15 +67,16 @@
 
 /* Corrections: the note on a corrected recipe, and the edit form. */
 .edited-note, .edit-notice {
-  max-width: 62ch; margin: -14px auto 22px; padding: 8px 14px; border-radius: 10px;
-  font-size: 13px; text-align: center; background: var(--accent-soft); color: var(--ink);
+  max-width: 62ch; margin: -6px 0 22px; padding: 8px 14px; border-radius: 10px;
+  font-size: 14px; background: var(--accent-soft); color: var(--ink);
 }
 .edit-notice { background: var(--ok-soft); }
 
-.editor .editor-intro { color: var(--muted); text-align: center; max-width: 60ch; margin: 12px auto 28px; }
+.editor { max-width: 760px; }
+.editor .editor-intro { color: var(--muted); max-width: 60ch; margin: -8px 0 28px; }
 .editor .editor-intro b { color: var(--ink); font-weight: 600; }
 .ed-field { margin-bottom: 22px; }
-.ed-field label .hint { text-transform: none; letter-spacing: 0; font-size: 12px; margin-left: 6px; }
+.ed-field label .hint { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px; }
 .ed-field input[type=number] {
   width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px;
   background: var(--bg); color: inherit; font: inherit;
@@ -123,69 +106,56 @@ details.was pre {
 }
 .ed-actions .ed-revert { margin-left: auto; color: var(--bad); }
 
-.columns { display: grid; grid-template-columns: 300px 1fr; gap: 34px; align-items: start; }
-.ingredients {
-  background: var(--accent-soft); border-radius: 14px; padding: 22px 24px 26px;
+.columns { display: grid; grid-template-columns: 1fr 1.25fr; gap: 40px; margin-top: 36px; align-items: start; }
+.ingredients h2, .directions h2 { font-size: 24px; margin: 0 0 12px; }
+.ing-table { border-collapse: collapse; width: 100%; font: 17px/1.45 var(--serif); }
+.ing-table td { padding: 7px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.ing-table tr:first-child td { border-top: 0; }
+.ing-table td.amt {
+  width: 1%; min-width: 4.5em; max-width: 9em; padding-right: 14px; text-align: right;
+  font-weight: 600; font-variant-numeric: tabular-nums lining-nums;
 }
-.ingredients h2, .directions h2 {
-  font-family: Georgia, "Iowan Old Style", serif; font-weight: 700;
-  font-size: 22px; margin: 0 0 16px; letter-spacing: 0.01em;
-}
-.directions h2 { text-align: center; }
-.ingredients ul { list-style: none; margin: 0; padding: 0; }
-.ingredients li {
-  padding: 7px 0 7px 22px; position: relative; font-size: 15px;
-  border-bottom: 1px solid rgba(128,110,90,.14);
-}
-.ingredients li:last-child { border-bottom: 0; }
-.ingredients li::before {
-  content: "○"; position: absolute; left: 0; top: 7px; color: var(--muted);
-}
-.ingredients li.have::before { content: "●"; color: var(--ok); }
-.ingredients li.staple { color: var(--muted); }
-.ingredients li .why { display: block; font-size: 12px; color: var(--muted); }
+.ing-table tr.have td, .ing-table tr.staple td { color: var(--muted); }
+.ing-table .got { color: var(--ok); font-weight: 700; }
+.ing-table .why { display: block; font: 13px/1.4 var(--sans); color: var(--muted); }
+.ing-table .why.unscaled { color: var(--warn); }
 
-.directions ol { margin: 0; padding-left: 22px; }
-.directions li { margin-bottom: 12px; font-size: 15px; text-align: justify; }
-.directions li::marker { font-weight: 700; }
+.directions ol {
+  margin: 0; padding: 0; list-style: none; counter-reset: step;
+  font: 17px/1.65 var(--serif); max-width: 68ch;
+}
+.directions li { counter-increment: step; display: grid; grid-template-columns: 2.2em 1fr; margin-bottom: 14px; }
+.directions li::before { content: counter(step); font-weight: 700; color: var(--accent); }
+.method-note { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
 
-.tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 22px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 22px; }
 .tag {
   border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px;
-  font-size: 12px; color: var(--muted); text-transform: capitalize;
+  font-size: 13px; color: var(--muted);
 }
 .tag.warn { border-color: var(--warn); color: var(--warn); }
+.caveat { color: var(--warn); font-size: 14px; margin: 26px 0 0; }
 
 .tools {
-  display: flex; gap: 10px; justify-content: center; align-items: center;
-  flex-wrap: wrap; margin: 30px 0 0; padding-top: 22px;
+  display: flex; gap: 10px; align-items: center;
+  flex-wrap: wrap; margin: 34px 0 0; padding-top: 22px;
   border-top: 1px solid var(--line);
 }
 .tools .note { margin-right: auto; }
 .fav-toggle { display: inline-flex; align-items: center; gap: 7px; }
 .fav-toggle svg { width: 17px; height: 17px; }
-.fav-toggle[aria-pressed="true"] { color: var(--bad); border-color: var(--bad); }
+.fav-toggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .fav-toggle[aria-pressed="true"] svg path { fill: currentColor; }
-.source {
-  margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line);
-  font-size: 13px; color: var(--muted); text-align: center;
-}
-.source b { color: var(--ink); font-weight: 600; }
+.source { margin-top: 14px; font-size: 13px; color: var(--muted); }
 
-@media (max-width: 720px) {
-  .columns { grid-template-columns: 1fr; }
-  .hero {
-  width: 100%; aspect-ratio: 3 / 2; object-fit: cover;
-  border-radius: 14px; display: block; margin-bottom: 26px;
-  background: var(--accent-soft);
-}
-
-.facts { grid-template-columns: repeat(2, 1fr); gap: 14px 0; }
-  .facts div:nth-child(3) { border-left: 0; }
+@media (max-width: 760px) {
+  .top, .columns { grid-template-columns: 1fr; gap: 24px; }
+  .columns { margin-top: 30px; }
 }
 @media print {
   body { background: #fff; }
-  .card-page { border: 0; margin: 0; padding: 0; max-width: none; }
+  .card-page { margin: 0; max-width: none; }
+  .top { grid-template-columns: 1fr 1fr; }
   .tools, nav, .wrap > header, .cook-cta, .stepper .step, .linkish,
   .edited-note, .edit-notice { display: none !important; }
 }
@@ -194,18 +164,25 @@ details.was pre {
 <body>
 <div class="wrap">
   <header>
-    <h1 class="brand">
-      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="15" fill="var(--accent)"/>
-        <g transform="translate(0 1.6)">
-          <rect fill="var(--on-accent)" x="21" y="17.4" width="22" height="5.2" rx="2.4"/>
-          <path fill="var(--on-accent)" d="M24.6 22.6h14.8c2.2 2.8 4.1 4.8 4.1 8.4v12A6.6 6.6 0 0 1 36.9 49.6H27.1A6.6 6.6 0 0 1 20.5 43V31c0-3.6 1.9-5.6 4.1-8.4z"/>
-          <rect fill="var(--accent)" x="22.6" y="35.2" width="18.8" height="2.1" rx="1.05"/>
-          <rect fill="var(--on-accent)" x="30.8" y="8.6" width="2.4" height="9.4" rx="1.2"/>
-          <path fill="var(--on-accent)" d="M31.6 12.6c-4.2-.4-7.3-4-6.9-8.2 4.2.4 7.3 4 6.9 8.2z"/>
-          <path fill="var(--on-accent)" d="M32.4 12.6c-.4-4.2 2.7-7.8 6.9-8.2.4 4.2-2.7 7.8-6.9 8.2z"/>
-        </g>
-      </svg>Pantry Chef<span>.</span></h1>
+    <h1 class="brand"><a href="/">
+      <svg class="brand-mark" viewBox="11 1 40 59" aria-hidden="true">
+        <defs>
+          <pattern id="gingham" width="5" height="5" patternUnits="userSpaceOnUse">
+            <rect width="5" height="5" style="fill:var(--gingham-ground)"/>
+            <rect width="2.5" height="5" style="fill:var(--accent);opacity:var(--gingham-alpha)"/>
+            <rect width="5" height="2.5" style="fill:var(--accent);opacity:var(--gingham-alpha)"/>
+          </pattern>
+        </defs>
+        <path style="fill:var(--accent)" d="M18 31c0-3.3 2.2-5.5 5-5.5h18c2.8 0 5 2.2 5 5.5v20c0 4.4-3.1 7.5-7.5 7.5h-13C21.1 58.5 18 55.4 18 51z"/>
+        <rect style="fill:var(--bg);opacity:.35" x="21.6" y="33" width="2.6" height="17" rx="1.3"/>
+        <rect style="fill:var(--bg)" x="26.5" y="38" width="15" height="10" rx="2"/>
+        <path style="fill:url(#gingham);stroke:var(--accent);stroke-width:.8;stroke-linejoin:round" d="M16.5 26 20 18.2C22 13.6 42 13.6 44 18.2L47.5 26 46 28.4 44.5 26 43 28.4 41.5 26 40 28.4 38.5 26 37 28.4 35.5 26 34 28.4 32.5 26 31 28.4 29.5 26 28 28.4 26.5 26 25 28.4 23.5 26 22 28.4 20.5 26 19 28.4 17.5 26z"/>
+        <path style="stroke:var(--ok);stroke-width:1.7;stroke-linecap:round;fill:none" d="M26 23.4 15.2 6.8"/>
+        <path style="fill:var(--ok)" d="M19.6 13.4c-3.6-.1-6.2-2.2-6.9-5.2 3.4-.2 6.3 1.8 6.9 5.2z"/>
+        <path style="fill:var(--ok)" d="M20.4 14.8c.6-3.5 3-5.6 6-6-.1 3.3-2.4 5.8-6 6z"/>
+        <path style="fill:var(--ok)" d="M16.8 9.2c-2.6-1.3-3.7-3.7-3.3-6.3 2.4.9 3.8 3.3 3.3 6.3z"/>
+        <rect style="fill:var(--ink)" x="18.2" y="22.2" width="27.6" height="2.3" rx="1.15"/>
+      </svg>Pantry Chef</a></h1>
     <nav>
       <a href="/">Search</a>
       <a href="/shopping">Shopping <span class="nav-count" id="shopCount" hidden></span></a>

@@ -52,12 +52,10 @@ html.cook-open, html.cook-open body { overflow: hidden; }
 .cook-stage:focus { outline: none; }
 
 .cook-num {
-  font-family: Georgia, "Iowan Old Style", serif; font-weight: 700;
-  font-size: 14px; letter-spacing: .3em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 14px;
+  font: 700 17px/1.2 var(--sans); color: var(--accent); margin-bottom: 14px;
 }
 .cook-text {
-  margin: 0; font-family: Georgia, "Iowan Old Style", serif;
+  margin: 0; font-family: var(--serif);
   font-size: clamp(22px, 1rem + 1.8vw, 34px); line-height: 1.5;
 }
 .cook-text.long { font-size: clamp(19px, .9rem + 1.2vw, 27px); }
@@ -76,7 +74,7 @@ html.cook-open, html.cook-open body { overflow: hidden; }
 .cook-timer-start:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .cook-h {
-  font-family: Georgia, "Iowan Old Style", serif;
+  font-family: var(--serif); font-weight: 600;
   font-size: clamp(26px, 1rem + 2vw, 38px); margin: 0 0 6px;
 }
 .cook-sub { color: var(--muted); margin: 0 0 22px; }
@@ -92,7 +90,7 @@ html.cook-open, html.cook-open body { overflow: hidden; }
 .cook .cook-checklist label {
   /* app.css styles every label as a small caps form caption; not these. */
   display: flex; align-items: flex-start; gap: 14px; margin: 0; padding: 12px 2px;
-  font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--ink); cursor: pointer;
+  font-size: 18px; font-weight: 400; color: var(--ink); cursor: pointer;
 }
 .cook-checklist input { flex: none; width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--accent); }
 .cook-checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
@@ -102,7 +100,7 @@ html.cook-open, html.cook-open body { overflow: hidden; }
   padding: 22px 22px 140px; background: var(--surface); border-left: 1px solid var(--line);
 }
 .cook-ing-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cook-ing h2 { font-family: Georgia, "Iowan Old Style", serif; font-size: 20px; margin: 0; }
+.cook-ing h2 { font-size: 20px; margin: 0; }
 .cook-ing .note { margin: 4px 0 8px; }
 .cook .cook-ing .cook-checklist label { font-size: 15px; padding: 9px 0; }
 .cook-ing .cook-checklist input { width: 19px; height: 19px; margin-top: 1px; }

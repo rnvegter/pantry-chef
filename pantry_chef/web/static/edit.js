@@ -56,7 +56,7 @@
     const changed = form.changed.map(f => NAMES[f]).join(", ");
     $("editor").innerHTML = `
       <form class="card-page editor" id="editForm" novalidate>
-        <div class="eyebrow">Edit recipe</div>
+        <h2 class="recipe-title">Edit recipe</h2>
         <p class="editor-intro">Fix what was read wrongly from the book. Search, the
           filters and the allergen check use your version straight away, and the
           book’s is kept, so you can go back to it at any time.${

@@ -18,7 +18,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 import make_fixtures
 
 from pantry_chef.index import ingest
-from pantry_chef.parse.scale import nice_number, scale_line, scale_servings, servings_base
+from pantry_chef.parse.scale import (
+    nice_number,
+    scale_line,
+    scale_servings,
+    servings_base,
+    split_amount,
+)
 from pantry_chef.parse.timing import find_timers
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -86,6 +92,36 @@ def test_scaling_a_line(line, factor, expected):
 ])
 def test_lines_without_an_amount_are_left_alone(line):
     assert scale_line(line, 2) == (line, False)
+
+
+@pytest.mark.parametrize(("line", "amount", "item"), [
+    ("3 eggs", "3", "eggs"),
+    ("200 g/7 oz plain flour", "200 g/7 oz", "plain flour"),
+    ("1½ cups (338 g) cottage cheese", "1½ cups (338 g)", "cottage cheese"),
+    ("225 g (8 oz) butter, softened", "225 g (8 oz)", "butter, softened"),
+    ("2 x 400 g tins tomatoes", "2 x 400 g", "tins tomatoes"),
+    ("1 (14-oz) can tomatoes", "1 (14-oz) can", "tomatoes"),
+    ("about 200 g sugar", "about 200 g", "sugar"),
+    ("2 to 3 garlic cloves", "2 to 3", "garlic cloves"),
+    ("1 tbsp. olive oil", "1 tbsp.", "olive oil"),
+    ("1-1/2 cups milk", "1-1/2 cups", "milk"),
+    ("½ lemon, juiced", "½", "lemon, juiced"),
+])
+def test_the_amount_is_split_from_the_item(line, amount, item):
+    assert split_amount(line) == (amount, item)
+
+
+@pytest.mark.parametrize("line", [
+    "Kosher salt",
+    "Garnish: 2 sprigs mint",             # a label comes first
+    "Two large onions, sliced",           # spelled out: shown as written
+    "8-inch tortillas",
+    "100% maple syrup",
+    "1. Preheat the oven to 190°C.",
+    "2 tsp",                              # nothing left to be the item
+])
+def test_lines_without_a_plain_amount_stay_whole(line):
+    assert split_amount(line) == ("", line)
 
 
 def test_scaling_by_one_changes_nothing():
@@ -188,6 +224,13 @@ def test_the_recipe_scales_over_http(client):
     # The method is not scaled: its times and pan sizes do not work that way.
     assert doubled["steps"] == plain["steps"]
     assert not any(i["unscaled"] for i in plain["ingredients"])
+    # The amount column is cut from the line as shown, so it scales too.
+    for ingredient in doubled["ingredients"]:
+        if ingredient["amount"]:
+            assert ingredient["line"] == f"{ingredient['amount']} {ingredient['item']}"
+        else:
+            assert ingredient["item"] == ingredient["line"]
+    assert any(i["amount"] for i in doubled["ingredients"])
 
 
 def test_scale_is_bounded(client):

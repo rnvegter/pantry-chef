@@ -34,7 +34,7 @@ from ..jobs import (
 from ..models import display_title, split_steps
 from ..parse.classify import difficulty
 from ..parse.metric import convert_text, to_metric_line
-from ..parse.scale import scale_line, scale_servings, servings_base
+from ..parse.scale import scale_line, scale_servings, servings_base, split_amount
 from ..parse.timing import find_timers
 from ..search import (
     Query,
@@ -174,11 +174,16 @@ def _ingredient_json(item, *, metric: bool = False, scale: float = 1.0) -> dict:
     scaled = False
     if scale != 1:
         shown, scaled = scale_line(shown, scale)
+    amount, rest = split_amount(shown)
     return {
         "canonical": item.canonical,
         "display": item.display,
         "line": shown,
         "original": line,
+        # The same line cut in two for the recipe page's amount column; the
+        # amount is empty when the line has no plain leading amount.
+        "amount": amount,
+        "item": rest,
         "have": item.have,
         "staple": item.is_staple,
         # An amount the scaler could not read is left as the book wrote it; say

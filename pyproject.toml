@@ -77,4 +77,4 @@ build-backend = "setuptools.build_meta"
 include = ["pantry_chef*"]
 
 [tool.setuptools.package-data]
-"pantry_chef.web" = ["static/*"]
+"pantry_chef.web" = ["static/*", "static/fonts/*"]

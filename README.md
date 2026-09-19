@@ -564,7 +564,7 @@ Worth knowing before you trust a result:
 .venv/bin/python -m pytest -q
 ```
 
-453 tests covering quantity parsing, ingredient canonicalisation, time
+471 tests covering quantity parsing, ingredient canonicalisation, time
 extraction, meal and cuisine classification, allergen and diet derivation,
 metric conversion, serving scaling, cook-mode timers, title casing and step
 splitting, photo extraction, downscaling and thumbnails, favourites, hand
@@ -608,4 +608,5 @@ pantry_chef/
   web/            FastAPI app, search page, library page, recipe card
     static/       stylesheet, pages, and the logo (mark, favicon, lockup,
                   app icons)
+      fonts/      Literata and Atkinson Hyperlegible, served locally (OFL)
 ```

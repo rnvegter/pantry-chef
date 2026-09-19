@@ -368,3 +368,55 @@ def scale_servings(text: str | None, factor: float) -> str:
         lambda m: nice_number((_atom_value(m.group(0).replace("-", " ")) or 0) * factor),
         text,
     )
+
+
+# --- the amount column --------------------------------------------------------
+
+# After a measured amount: the same amount in other units, "/7 oz" or "(8 oz)".
+_RESTATED_RE = re.compile(
+    rf"^\s*(?:/\s*{_ATOM}(?:{_RANGE_SEP}{_ATOM})?\s*(?:{_UNIT_ALT})\b\.?"
+    rf"|\(\s*(?:about\s+)?{_ATOM}[^()]*\))",
+    re.IGNORECASE,
+)
+
+
+def split_amount(line: str) -> tuple[str, str]:
+    """Split an ingredient line into the amount and what it is an amount of.
+
+      "200 g/7 oz plain flour"   -> ("200 g/7 oz", "plain flour")
+      "2 x 400 g tins tomatoes"  -> ("2 x 400 g", "tins tomatoes")
+      "3 eggs"                   -> ("3", "eggs")
+
+    Only a plain leading amount is split off. Anything else — a label
+    ("Garnish: 2 sprigs"), a spelled-out number, a line with no amount — comes
+    back whole as the item, with an empty amount, so the page shows the line
+    exactly as the book wrote it.
+    """
+    lead = _LEAD_RE.match(line or "")
+    if not lead or ":" in lead.group("pre"):
+        return "", line
+    rest = line[lead.end():]
+    if _NOT_AN_AMOUNT_RE.match(rest):
+        return "", line
+    end = lead.end()
+
+    multiplier = _MULTIPLIER_RE.match(rest)
+    if multiplier:
+        size = _LEAD_RE.match(rest[multiplier.end():])
+        if not size or size.group("pre").strip():
+            return "", line
+        end += multiplier.end() + size.end()
+        rest = line[end:]
+
+    unit = _UNIT_RE.match(rest) or _BRACKET_THEN_UNIT_RE.match(rest)
+    if unit:
+        end += unit.end()
+        rest = line[end:]
+        restated = _RESTATED_RE.match(rest)
+        if restated:
+            end += restated.end()
+
+    amount, item = line[:end].strip(), line[end:].strip()
+    if not item:
+        return "", line
+    return amount, item

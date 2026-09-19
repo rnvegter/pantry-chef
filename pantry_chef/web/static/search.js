@@ -20,11 +20,13 @@ function renderChips() {
     const x = document.createElement("button");
     x.type = "button";
     x.textContent = "×";
-    x.title = "remove";
+    x.setAttribute("aria-label", `Remove ${name}`);
     x.onclick = () => { pantry.splice(i, 1); renderChips(); run(); };
     chip.appendChild(x);
     $("chips").insertBefore(chip, $("ing"));
   });
+  // A suggestion for something already in the pantry has nothing to add.
+  $("quick").querySelectorAll("button").forEach(b => { b.hidden = pantry.includes(b.dataset.n); });
 }
 
 function addItem(name) {
@@ -101,18 +103,96 @@ $("ing").addEventListener("keydown", (e) => {
 
 function minutes() { return +$("time").value || null; }
 
+function fmtMinutes(v) {
+  return v < 60 ? v + " min" : (v % 60 ? Math.floor(v / 60) + " h " + (v % 60) + " min" : v / 60 + " h");
+}
+function missingText(v) {
+  return v === 0 ? "nothing" : `up to ${v} thing${v === 1 ? "" : "s"}`;
+}
+
 $("time").addEventListener("input", () => {
   const v = minutes();
-  $("timeLabel").textContent = !v ? "any"
-    : v < 60 ? v + " min"
-    : (v % 60 ? Math.floor(v / 60) + "h " + (v % 60) + "m" : v / 60 + "h");
+  $("timeLabel").textContent = v ? "up to " + fmtMinutes(v) : "any";
 });
 $("missing").addEventListener("input", () => {
-  const v = +$("missing").value;
-  $("missLabel").textContent = v === 0 ? "nothing" : v + (v === 1 ? " thing" : " things");
+  $("missLabel").textContent = missingText(+$("missing").value);
 });
 ["time", "missing", "sort", "noWait", "cuisine", "strict"].forEach(id =>
   $(id).addEventListener("change", run));
+
+/** The one row of filters: what is switched on, each with a way to switch it
+ *  off, and the way into the rest. */
+function renderFilterRow() {
+  const parts = [];
+  const button = (cls, attrs, html) =>
+    `<button type="button" class="${cls}" ${attrs}>${html}</button>`;
+  const off = (kind, value, html, cls = "on") =>
+    button(cls, `data-off="${kind}" data-v="${esc(value)}" aria-label="Remove filter: ${esc(value)}"`,
+           `${html} <span class="x" aria-hidden="true">×</span>`);
+
+  if (mode === "ingredient") {
+    const v = +$("missing").value;
+    parts.push(button("", `data-open="missing"`, v === 0 ? "Nothing to buy" : `Up to ${v} missing`));
+  }
+  const t = minutes();
+  parts.push(button(t ? "on" : "", `data-open="time"`, t ? `Up to ${esc(fmtMinutes(t))}` : "Any time"));
+  meals.forEach(m => parts.push(off("meal", m, esc(cap(m)))));
+  if ($("cuisine").value) parts.push(off("cuisine", $("cuisine").value, esc($("cuisine").value)));
+  diets.forEach(d => parts.push(off("diet", d, esc(cap(d)))));
+  avoid.forEach(a => parts.push(off("avoid", a, `Avoid <s>${esc(a)}</s>`, "avoid")));
+  if ($("sort").value !== "best")
+    parts.push(off("sort", $("sort").selectedOptions[0].textContent, esc($("sort").selectedOptions[0].textContent)));
+  if ($("noWait").checked) parts.push(off("noWait", "No overnight rests", "No overnight rests"));
+  if ($("strict").checked) parts.push(off("strict", "Recognised ingredients only", "Recognised ingredients only"));
+
+  const open = !$("filterPanel").hidden;
+  parts.push(button("more", `aria-expanded="${open}" aria-controls="filterPanel"`,
+                    open ? "Fewer filters" : "More filters"));
+  const anything = pantry.length || meals.size || diets.size || avoid.size || t
+    || $("cuisine").value || $("sort").value !== "best" || $("noWait").checked
+    || +$("missing").value !== 3 || ["title", "author", "book", "text"].some(id => $(id).value.trim());
+  if (anything) parts.push(button("reset", `id="clear"`, "Start over"));
+  $("filterRow").innerHTML = parts.join("");
+}
+
+function cap(word) { return word.charAt(0).toUpperCase() + word.slice(1); }
+
+function setPressed(host, attr, value, on) {
+  $(host).querySelectorAll("button").forEach(b => {
+    if (b.dataset[attr] === value) b.setAttribute("aria-pressed", String(on));
+  });
+}
+
+$("filterRow").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "clear") return startOver();
+  if (b.classList.contains("more")) {
+    $("filterPanel").hidden = !$("filterPanel").hidden;
+    return renderFilterRow();
+  }
+  if (b.dataset.open) {
+    $("filterPanel").hidden = false;
+    renderFilterRow();
+    $(b.dataset.open).focus();
+    return;
+  }
+  const v = b.dataset.v;
+  switch (b.dataset.off) {
+    case "meal": meals.delete(v); setPressed("meals", "m", v, false); break;
+    case "diet": diets.delete(v); setPressed("diets", "v", v, false); break;
+    case "avoid": avoid.delete(v); setPressed("allergens", "v", v, false); break;
+    case "cuisine": $("cuisine").value = ""; break;
+    case "sort": $("sort").value = "best"; break;
+    case "noWait": $("noWait").checked = false; break;
+    case "strict": $("strict").checked = false; break;
+  }
+  updateAvoidNote();
+  run();
+  // The button just pressed is gone; keep the keyboard in the row.
+  $("filterRow").querySelector(".more")?.focus();
+});
+
 // --- autocomplete for the by-name fields ---------------------------------
 
 // Every suggestion is a value that exists in the library, so choosing one can
@@ -198,9 +278,11 @@ attachComplete("book", "book");
 // "Anywhere in the recipe" is free text with nothing to complete against.
 $("text").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
 $("go").onclick = run;
-$("clear").onclick = () => {
+
+function startOver() {
   pantry = []; meals.clear(); diets.clear(); avoid.clear();
-  $("cuisine").value = ""; $("strict").checked = false;
+  $("cuisine").value = ""; $("strict").checked = false; $("noWait").checked = false;
+  $("sort").value = "best";
   $("title").value = ""; $("author").value = ""; $("book").value = "";
   document.querySelectorAll(".pills button").forEach(b => b.setAttribute("aria-pressed", "false"));
   updateAvoidNote();
@@ -208,17 +290,20 @@ $("clear").onclick = () => {
   $("time").dispatchEvent(new Event("input"));
   $("missing").dispatchEvent(new Event("input"));
   renderChips(); $("results").innerHTML = ""; $("msg").textContent = "";
+  $("count").hidden = true;
   setMode("ingredient");
-};
+  renderFilterRow();
+}
 
 // --- search ---------------------------------------------------------------
 
 function fmtTime(m, estimate) {
-  if (m == null) return "time unknown";
-  const text = m < 60 ? m + " min"
-    : (m % 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m / 60 + "h");
-  return estimate ? "~" + text : text;
+  if (m == null) return "Time unknown";
+  return (estimate ? "~" : "") + fmtMinutes(m);
 }
+
+// The most results asked for at once; a full page means there may be more.
+const LIMIT = 40;
 
 async function run() {
   // Values on the inactive tab are kept, so switching back restores them, but
@@ -245,9 +330,10 @@ async function run() {
     strict_diet: $("strict").checked,
     sort: $("sort").value,
     allow_long_wait: !$("noWait").checked,
-    limit: 40,
+    limit: LIMIT,
   };
-  $("msg").textContent = "searching…";
+  renderFilterRow();
+  $("msg").textContent = "Searching…";
 
   let data;
   try {
@@ -260,19 +346,21 @@ async function run() {
     data = await res.json();
   } catch (err) {
     $("msg").textContent = "";
+    $("count").hidden = true;
     $("results").innerHTML = `<div class="empty">${esc(err.message)}</div>`;
     return;
   }
 
   const notes = [];
   if (data.unknown.length)
-    notes.push(`not in your library: ${data.unknown.map(esc).join(", ")}`);
+    notes.push(`No recipe in your library uses ${listed(data.unknown)}.`);
   if (data.relaxed_to != null)
-    notes.push(`nothing matched exactly, so this shows recipes needing up to ${data.relaxed_to} more items`);
+    notes.push(`Nothing matched exactly, so these need up to ${data.relaxed_to} more things.`);
   if (data.duplicates_collapsed)
-    notes.push(`${data.duplicates_collapsed} duplicate${data.duplicates_collapsed > 1 ? "s" : ""} collapsed`);
-  $("msg").textContent = notes.join(" · ");
+    notes.push(`${data.duplicates_collapsed} duplicate${data.duplicates_collapsed > 1 ? "s" : ""} hidden.`);
+  $("msg").textContent = notes.join(" ");
   applyFacets(data.facets);
+  paintCount(data.results.length, data.relaxed_to);
 
   if (!data.results.length && mode === "favourites") {
     $("results").innerHTML = favSummary.available
@@ -290,84 +378,106 @@ async function run() {
     }</div>`;
     return;
   }
-  $("results").innerHTML = data.results.map(card).join("");
+  $("results").innerHTML = `<ol class="results">${data.results.map(card).join("")}</ol>`;
+}
+
+/** "24 recipes you can make, or nearly" — or, on a full page, that these are
+ *  only the best of them. */
+function paintCount(n, relaxed) {
+  const el = $("count");
+  el.hidden = !n;
+  if (!n) return;
+  const full = n >= LIMIT;
+  const plural = n === 1 ? "recipe" : "recipes";
+  if (mode === "favourites") el.textContent = `${n} of your favourites`;
+  else if (mode === "name") el.textContent = full ? `The first ${n} matches` : `${n} ${plural} found`;
+  else if (!pantry.length) el.textContent = full ? `The first ${n} recipes` : `${n} ${plural}`;
+  else {
+    const nearly = relaxed != null || +$("missing").value > 0;
+    const what = nearly ? "you can make, or nearly" : "you can make now";
+    el.textContent = full ? `The ${n} best matches` : `${n} ${plural} ${what}`;
+  }
+}
+
+/** "a, b and c" */
+function listed(items) {
+  return items.length < 2 ? items.join("")
+    : items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
 }
 
 function card(r) {
   // Searching by name, or listing favourites, says nothing about what is in
-  // your kitchen — so the coverage furniture ("needs 6", the bar, "0 of 6 on
-  // hand") is noise on those tabs. The ingredient list is still worth showing,
-  // just not as a verdict.
+  // your kitchen, so there is no verdict on those tabs; the ingredients are
+  // still worth a glance.
   const byName = mode === "name" || mode === "favourites";
-  const pct = Math.round(r.coverage * 100);
-  const badge = byName ? ""
-    : r.missing.length === 0
-      ? `<span class="badge ready">ready to cook</span>`
-      : `<span class="badge short">needs ${r.missing.length}</span>`;
-  const need = byName
-    ? (r.ingredients || []).length
-      ? `<div class="need">Ingredients: <b>${r.ingredients.map(m => esc(m.display)).join(", ")}</b></div>`
-      : ""
-    : r.missing.length
-      ? `<div class="need">Shopping list: <b>${r.missing.map(m => esc(m.display)).join(", ")}</b></div>`
-      : `<div class="need">You have everything.</div>`;
-  const bits = [
+  let match;
+  if (byName) {
+    const names = (r.ingredients || []).map(m => m.display);
+    match = names.length ? `<p class="listing">${esc(names.slice(0, 10).join(", "))}${
+      names.length > 10 ? ` and ${names.length - 10} more` : ""}</p>` : "";
+  } else if (!r.missing.length) {
+    match = `<p class="match all"><span class="got">You have everything</span></p>`;
+  } else {
+    const buy = listed(r.missing.map(m => m.display));
+    match = `<p class="match"><span class="got">You have ${r.n_matched} of ${r.n_core}</span>, `
+      + `buy <span class="buy">${esc(buy)}</span></p>`;
+  }
+  const facts = [
     fmtTime(r.total_minutes, r.time_is_estimate),
-    (r.meals || []).join(" / "),
+    (r.meals || []).map(cap).join(" or "),
     r.cuisine || "",
-    (r.diets || []).filter(d => d !== "no red meat" && d !== "pescatarian").join(", "),
-    r.servings ? "serves " + r.servings : "",
-    r.book + (r.page ? ", p." + r.page : ""),
-    r.has_long_wait ? "needs a long rest" : "",
+    (r.diets || []).filter(d => d !== "no red meat" && d !== "pescatarian").map(cap).join(", "),
+    r.servings ? "Serves " + r.servings : "",
+    r.book + (r.page ? ", page " + r.page : ""),
+    r.has_long_wait ? "Needs a long rest" : "",
   ].filter(Boolean);
 
   const allergens = (r.allergens || []).length
-    ? `<div class="allergens">Contains: ${r.allergens.map(esc).join(", ")}</div>` : "";
-  const caveat = [
+    ? `<p class="allergens">Contains ${esc(listed(r.allergens))}</p>` : "";
+  // The allergen check can only vouch for ingredients it recognised, which
+  // matters only once a diet or allergen filter is on.
+  const filtering = diets.size > 0 || avoid.size > 0;
+  const caveat = !filtering ? "" : [
     r.diet_caveats || "",
-    r.n_unknown ? `${r.n_unknown} ingredient${r.n_unknown > 1 ? "s" : ""} not recognised — allergen check is incomplete` : "",
-  ].filter(Boolean).join(" · ");
+    r.n_unknown ? `${r.n_unknown} ingredient${r.n_unknown > 1 ? "s" : ""} not recognised, so the allergen check may be incomplete.` : "",
+  ].filter(Boolean).join(" ");
 
   const heart = `<button type="button" class="fav" data-id="${r.id}"
       aria-pressed="${r.is_favourite ? "true" : "false"}"
       aria-label="${r.is_favourite ? "Remove from favourites" : "Save to favourites"}: ${esc(r.title)}"
-      ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.3-4.5-9.3-9.1C1.3 7.9 3.3 4.4 6.8 4.4c2 0 3.5 1.1 4.2 2.6h2c.7-1.5 2.2-2.6 4.2-2.6 3.5 0 5.5 3.5 4.1 6.8-2 4.6-9.3 9.1-9.3 9.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>`;
+      ><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 20.3s-7.3-4.5-9.3-9.1C1.3 7.9 3.3 4.4 6.8 4.4c2 0 3.5 1.1 4.2 2.6h2c.7-1.5 2.2-2.6 4.2-2.6 3.5 0 5.5 3.5 4.1 6.8-2 4.6-9.3 9.1-9.3 9.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>`;
 
   // On or off the shopping list, at the book's servings; the recipe page is
   // where to choose a different number.
   const basket = `<button type="button" class="basket" data-id="${r.id}"
       aria-pressed="${r.on_list ? "true" : "false"}"
       aria-label="${r.on_list ? "Take off the shopping list" : "Add to the shopping list"}: ${esc(r.title)}"
-      ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.6 9.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8zM8 9l3-5M16 9l-3-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+      ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.6 9.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8zM8 9l3-5M16 9l-3-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 
   const href = `/recipe/${r.id}?units=metric${
     pantry.length ? "&have=" + encodeURIComponent(pantry.join(",")) : ""}`;
 
   // The photo is a second way into the recipe, not a second thing to read:
-  // the "Open the recipe" link already says where it goes, so this one is kept
-  // out of the tab order and away from screen readers rather than announced
-  // twice. Recipes without a photo get a quiet placeholder so the titles in
-  // the list still line up.
+  // the title is the link, so this one is kept out of the tab order and away
+  // from screen readers rather than announced twice. Recipes without a photo
+  // get a quiet placeholder so the titles in the list still line up.
   const thumb = r.thumb_url
     ? `<a class="thumb" href="${href}" target="_blank" rel="noopener"
           tabindex="-1" aria-hidden="true"><img src="${esc(r.thumb_url)}" alt=""
-          width="112" height="112" loading="lazy" decoding="async"></a>`
+          width="132" height="132" loading="lazy" decoding="async"></a>`
     : THUMB_PLACEHOLDER;
 
-  return `<div class="card" data-card="${r.id}">
+  return `<li class="result" data-card="${r.id}">
     ${thumb}
-    <div class="card-body">
-      ${basket}${heart}
-      <h3>${esc(r.title)} ${badge}</h3>
-      <div class="meta">${bits.map(b => `<span>${esc(b)}</span>`).join("")}</div>
-      ${byName ? "" : `<div class="bar"><i style="width:${pct}%"></i></div>`}
-      ${need}
+    <div>
+      <h3><a href="${href}" target="_blank" rel="noopener">${esc(r.title)}</a></h3>
+      <div class="facts">${facts.map(b => `<span>${esc(b)}</span>`).join("")}</div>
+      ${match}
       ${allergens}
-      ${caveat ? `<div class="caveat">${esc(caveat)}</div>` : ""}
-      ${byName ? "" : `<div class="have-list">${r.n_matched} of ${r.n_core} main ingredients on hand</div>`}
-      <a class="open" target="_blank" rel="noopener" href="${href}">Open the recipe →</a>
+      ${caveat ? `<p class="caveat">${esc(caveat)}</p>` : ""}
     </div>
-  </div>`;
+    <div class="acts">${basket}${heart}</div>
+  </li>`;
 }
 
 // A plate with a cloche: "a dish, but no photo of it".
@@ -384,12 +494,11 @@ function esc(s) {
 
 fetch("/api/stats").then(r => r.json()).then(s => {
   $("stats").textContent =
-    `${s.recipes.toLocaleString()} recipes from ${s.books.toLocaleString()} books · ` +
-    `${s.ingredients.toLocaleString()} ingredients`;
+    `Searching ${s.recipes.toLocaleString()} recipes from ${s.books.toLocaleString()} books.`;
   $("meals").innerHTML = (s.meals || []).map(m =>
-    `<button type="button" aria-pressed="false" data-m="${esc(m.name)}">${esc(m.name)}
+    `<button type="button" aria-pressed="false" data-m="${esc(m.name)}"><span>${esc(m.name)}</span>
        <small>${m.recipes.toLocaleString()}</small></button>`).join("")
-    || `<span class="note">re-index to add meal tags</span>`;
+    || `<span class="note">Re-index your books to add meal tags.</span>`;
   $("meals").querySelectorAll("button").forEach(b => b.onclick = () => {
     const on = b.getAttribute("aria-pressed") === "true";
     b.setAttribute("aria-pressed", String(!on));
@@ -399,7 +508,7 @@ fetch("/api/stats").then(r => r.json()).then(s => {
 
   const pillRow = (host, items, set) => {
     $(host).innerHTML = (items || []).map(i =>
-      `<button type="button" aria-pressed="false" data-v="${esc(i.name)}">${esc(i.name)}
+      `<button type="button" aria-pressed="false" data-v="${esc(i.name)}"><span>${esc(i.name)}</span>
          <small>${i.recipes.toLocaleString()}</small></button>`).join("");
     $(host).querySelectorAll("button").forEach(b => b.onclick = () => {
       const on = b.getAttribute("aria-pressed") === "true";
@@ -421,7 +530,11 @@ fetch("/api/stats").then(r => r.json()).then(s => {
     `<button type="button" data-n="${esc(p.name)}">+ ${esc(p.name)}</button>`).join("");
   $("quick").querySelectorAll("button").forEach(b =>
     b.onclick = () => { addItem(b.dataset.n); run(); });
-}).catch(() => { $("stats").textContent = "no database yet — run: python -m pantry_chef index <folder>"; });
+  renderChips();
+  renderFilterRow();
+}).catch(() => {
+  $("stats").textContent = "There is no library yet. Add a folder of cookbooks on the Library page.";
+});
 
 // The number on a filter button is only useful if it describes what is in
 // front of you: with an Italian filter on, "Lunch" should say how many Italian
@@ -538,6 +651,9 @@ function setMode(next) {
   $("panelIngredient").hidden = next !== "ingredient";
   $("panelName").hidden = next !== "name";
   $("panelFavourites").hidden = next !== "favourites";
+  // Only a search by ingredient has anything to buy.
+  $("missingWrap").hidden = next !== "ingredient";
+  renderFilterRow();
 
   // Searching by name with nothing typed would list the whole library, which
   // is not what an empty box means. Wait for input instead.
@@ -545,6 +661,7 @@ function setMode(next) {
   if (next === "name" && !hasNameQuery) {
     $("results").innerHTML = "";
     $("msg").textContent = "";
+    $("count").hidden = true;
     $("title").focus();
     return;
   }
@@ -561,10 +678,10 @@ function updateAvoidNote() {
   // Strict mode only means anything once a diet or allergen filter is on.
   const active = diets.size > 0 || avoid.size > 0;
   $("strictWrap").hidden = !active;
-  $("avoidNote").textContent = avoid.size
-    ? `— hiding recipes containing ${[...avoid].join(", ")}` : "";
+  $("avoidNote").textContent = avoid.size ? "Recipes containing these are hidden." : "";
 }
 
 renderChips();
 updateAvoidNote();
+renderFilterRow();
 refreshFavSummary();

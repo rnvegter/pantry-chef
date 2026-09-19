@@ -6,120 +6,71 @@
 <title>Pantry Chef</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/fonts/fonts.css">
 <link rel="stylesheet" href="/static/app.css">
 <style>
-.tabs {
-  display: flex; gap: 2px; margin: -4px 0 20px;
-  border-bottom: 1px solid var(--line);
-}
+/* Search: your ingredients are the one big thing on the page. Every other
+   control folds into a single row that shows only what is switched on. */
+main { max-width: 900px; }
+
+.tabs { display: flex; gap: 4px; margin: 0 0 18px; flex-wrap: wrap; }
 .tabs button {
-  background: none; border: 0; border-bottom: 2px solid transparent;
-  padding: 9px 15px; margin-bottom: -1px; font: inherit; font-weight: 600;
-  font-size: 14px; color: var(--muted); cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: 999px;
+  padding: 6px 14px; font: inherit; font-size: 15px; color: var(--muted); cursor: pointer;
 }
-.tabs button:hover { color: var(--ink); }
+.tabs button:hover { color: var(--accent); }
+.tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--line); background: var(--surface); font-weight: 700; }
 .tab-count {
   display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 5px;
   border-radius: 999px; background: var(--accent-soft); color: var(--accent);
-  font-size: 12px; font-weight: 600; line-height: 18px; text-align: center;
+  font-size: 12px; font-weight: 700; line-height: 18px; text-align: center;
 }
-.fav-intro { margin: 0; max-width: 62ch; }
+
+.ask {
+  display: block; font: 600 clamp(30px, 4.6vw, 40px)/1.1 var(--serif);
+  letter-spacing: -0.015em; color: var(--ink); margin: 0 0 18px;
+}
+.fav-intro { margin: 0; max-width: 62ch; font-size: 15px; }
 .fav-missing { margin: 8px 0 0; color: var(--warn); }
 
-/* The heart. Outline when unsaved, filled when saved; the button's
-   aria-pressed carries the state so it reads the same to a screen reader. */
-.card { position: relative; }
-.card h3 { padding-right: 84px; }
-/* The basket sits beside the heart and works the same way. */
-.basket {
-  position: absolute; top: 14px; right: 56px; width: 34px; height: 34px;
-  display: flex; align-items: center; justify-content: center; padding: 0;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
-  color: var(--muted); cursor: pointer; transition: transform .12s ease;
-}
-.basket svg { width: 18px; height: 18px; }
-.basket:hover { color: var(--accent); border-color: var(--accent); }
-.basket:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.basket[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
-.basket:active { transform: scale(.92); }
-@media (prefers-reduced-motion: reduce) { .basket { transition: none; } }
-.fav {
-  position: absolute; top: 14px; right: 14px; width: 34px; height: 34px;
-  display: flex; align-items: center; justify-content: center; padding: 0;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
-  color: var(--muted); cursor: pointer; transition: transform .12s ease;
-}
-.fav svg { width: 18px; height: 18px; }
-.fav:hover { color: var(--bad); border-color: var(--bad); }
-.fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.fav[aria-pressed="true"] { color: var(--bad); border-color: var(--bad); }
-.fav[aria-pressed="true"] svg path { fill: currentColor; }
-.fav:active { transform: scale(.92); }
-@media (prefers-reduced-motion: reduce) { .fav { transition: none; } }
-
-/* The dish's photo, cropped square beside the text. The tinted ground shows
-   while the photo loads and doubles as the placeholder when there is none. */
-.card { display: flex; gap: 16px; align-items: flex-start; }
-.card-body { flex: 1; min-width: 0; }
-.thumb {
-  flex: none; display: block; width: 112px; height: 112px;
-  border-radius: 10px; overflow: hidden; background: var(--accent-soft);
-}
-.thumb img {
-  display: block; width: 100%; height: 100%; object-fit: cover;
-  transition: transform .25s ease;
-}
-a.thumb:hover img { transform: scale(1.05); }
-.thumb.none {
-  display: flex; align-items: center; justify-content: center; color: var(--accent);
-}
-.thumb.none svg { width: 44px; height: 44px; opacity: .4; }
-@media (max-width: 560px) {
-  .card { gap: 12px; }
-  .thumb { width: 76px; height: 76px; }
-  .thumb.none svg { width: 32px; height: 32px; }
-}
-@media (prefers-reduced-motion: reduce) { .thumb img { transition: none; } }
-
-.tabs button[aria-selected="true"] {
-  color: var(--accent); border-bottom-color: var(--accent);
-}
-
-.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 16px; margin-top: 16px; align-items: end; }
-.actions { display: flex; gap: 10px; margin-top: 16px; align-items: center; flex-wrap: wrap; }
-
+/* The pantry: a big field that collects what you have as basil chips. */
+.combo { position: relative; }
 .chips {
-  display: flex; flex-wrap: wrap; gap: 6px; padding: 8px;
-  border: 1px solid var(--line); border-radius: 9px; background: var(--bg);
-  min-height: 44px; align-items: center;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  background: var(--surface); border: 2px solid var(--ink); border-radius: 14px;
+  padding: 10px 12px; min-height: 58px; font-size: 19px;
 }
-.chips:focus-within { border-color: var(--accent); }
+.chips:focus-within { border-color: var(--accent); outline: 3px solid var(--accent-soft); }
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
-  background: var(--accent-soft); color: var(--accent);
-  border-radius: 999px; font-size: 13px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 14px;
+  background: var(--ok-soft); color: var(--ok); border-radius: 999px; font-weight: 700;
 }
 .chip button {
   border: 0; background: none; color: inherit; cursor: pointer;
-  padding: 0; font-size: 15px; line-height: 1; opacity: .65;
+  padding: 0 4px; font-size: 20px; line-height: 1;
 }
-.chip button:hover { opacity: 1; }
 .chips input {
-  flex: 1; min-width: 150px; border: 0; outline: 0; background: none;
-  color: inherit; font: inherit; padding: 4px;
+  flex: 1; min-width: 180px; border: 0; outline: 0; background: none;
+  color: var(--ink); font: inherit; padding: 6px 4px;
 }
+.chips input::placeholder { color: var(--muted); }
+.stats { margin: 10px 0 0; }
 
-.combo { position: relative; }
-/* Browsing the whole list needs a scroll; six authors do not, six hundred
-   recipe titles do. The scrollbar is styled rather than left to the platform
-   because macOS hides overlay scrollbars until you are already scrolling —
-   so a long list looks exactly like a short one that has been cut off, and
-   there is nothing to tell you the rest is there. */
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.quick button {
+  border: 1px dashed var(--line); background: none; color: var(--muted);
+  border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 14px; cursor: pointer;
+}
+.quick button:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Suggestions under a field. The scrollbar is styled rather than left to the
+   platform because macOS hides overlay scrollbars until you are already
+   scrolling — so a long list looks exactly like a short one that has been cut
+   off, and there is nothing to tell you the rest is there. */
 .suggest {
   position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px);
   background: var(--surface); border: 1px solid var(--line);
-  border-radius: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.10);
+  border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.10);
   max-height: 264px;
   /* overflow-x clips the rows to the rounded corners; overflow-y must stay
      auto, and a shorthand `overflow: hidden` here would silently kill it. */
@@ -139,9 +90,13 @@ a.thumb:hover img { transform: scale(1.05); }
   border: 3px solid var(--surface);
 }
 .suggest::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+.suggest div { padding: 8px 12px; cursor: pointer; display: flex;
+  justify-content: space-between; gap: 12px; font-size: 15px; }
+.suggest div:hover, .suggest div[aria-selected="true"] { background: var(--accent-soft); }
+.suggest small { color: var(--muted); }
 .combo.pick input { padding-right: 34px; }
 .combo.pick .caret {
-  position: absolute; right: 5px; bottom: 5px; width: 28px; height: 28px;
+  position: absolute; right: 5px; bottom: 6px; width: 30px; height: 30px;
   display: flex; align-items: center; justify-content: center;
   border: 0; background: none; color: var(--muted); cursor: pointer;
   border-radius: 7px; padding: 0;
@@ -150,87 +105,124 @@ a.thumb:hover img { transform: scale(1.05); }
 .combo.pick .caret:hover { color: var(--accent); background: var(--accent-soft); }
 .combo.pick input[aria-expanded="true"] ~ .caret svg { transform: rotate(180deg); }
 
-.suggest div { padding: 7px 11px; cursor: pointer; display: flex;
-  justify-content: space-between; gap: 12px; font-size: 14px; }
-.suggest div:hover, .suggest div[aria-selected="true"] { background: var(--accent-soft); }
-.suggest small { color: var(--muted); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px; align-items: end; }
+#panelName .actions { margin-top: 16px; }
 
-.value { color: var(--ink); font-weight: 600; font-size: 14px;
-  text-transform: none; letter-spacing: 0; }
-
-
-.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.quick button {
-  border: 1px dashed var(--line); background: none; color: var(--muted);
-  border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer;
+/* The filter row: what is switched on, and the way into the rest. */
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; align-items: center; }
+.filter-row button {
+  font: inherit; font-size: 15px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); border-radius: 10px; padding: 7px 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
 }
-.quick button:hover { border-color: var(--accent); color: var(--accent); }
+.filter-row button:hover { border-color: var(--accent); }
+.filter-row button.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.filter-row button.avoid { border-color: var(--warn); color: var(--warn); font-weight: 700; }
+.filter-row button.avoid s { text-decoration-thickness: 2px; }
+.filter-row button .x { font-size: 17px; line-height: 1; font-weight: 400; }
+.filter-row .more { color: var(--muted); }
+.filter-row .more[aria-expanded="true"] { color: var(--ink); background: var(--accent-soft); border-color: var(--accent-soft); }
+.filter-row .reset { border-color: transparent; background: none; color: var(--muted); text-decoration: underline; }
 
-.filters { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; }
-.filters > div { flex: 1 1 260px; }
+.filter-panel { margin: 12px 0 0; display: grid; gap: 20px; }
+.filter-panel .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; align-items: end; }
+.value { color: var(--accent); font-weight: 700; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pills button {
-  border: 1px solid var(--line); background: var(--bg); color: var(--muted);
-  border-radius: 999px; padding: 5px 13px; font: inherit; font-size: 13px;
-  cursor: pointer; text-transform: capitalize;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  border-radius: 999px; padding: 5px 13px; font: inherit; font-size: 14px;
+  cursor: pointer;
 }
+.pills button:first-letter { text-transform: uppercase; }
 .pills button:hover { border-color: var(--accent); }
 .pills button[aria-pressed="true"] {
   background: var(--accent); border-color: var(--accent);
-  color: var(--on-accent); font-weight: 600;
+  color: var(--on-accent); font-weight: 700;
 }
-.pills button.empty { opacity: .42; }
+.pills button.empty { opacity: .45; }
 .pills button.empty small { text-decoration: line-through; }
+.pills small { color: inherit; opacity: .7; font-weight: 400; }
 #cuisine option.empty { color: var(--muted); }
+/* Foods to avoid, once chosen, are struck through in paprika, so they can
+   never be mistaken for foods you want. */
+.pills.avoid button[aria-pressed="true"] { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.pills.avoid button[aria-pressed="true"] span { text-decoration: line-through; text-decoration-thickness: 2px; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.checks label { display: inline-flex; gap: 8px; align-items: center; font-weight: 400; margin: 0; font-size: 15px; }
+.checks input { accent-color: var(--accent); width: 17px; height: 17px; }
 
-.pills.avoid button[aria-pressed="true"] {
-  background: var(--bad); border-color: var(--bad); color: var(--on-bad);
+/* Results sit on the page rather than in boxes. */
+.count { color: var(--muted); margin: 30px 0 4px; }
+#msg:empty { display: none; }
+#msg { margin: 8px 0 0; }
+.results { list-style: none; margin: 0; padding: 0; }
+.result {
+  display: grid; grid-template-columns: 132px 1fr auto; gap: 20px; align-items: start;
+  padding: 20px 0; border-top: 1px solid var(--line);
 }
-.allergens { font-size: 13px; color: var(--muted); margin-top: 4px; }
-.caveat { font-size: 13px; color: var(--warn); margin-top: 4px; }
-.pills small { opacity: .7; font-weight: 400; }
+.result:first-child { border-top: 0; }
+.thumb {
+  display: block; width: 132px; height: 132px; border-radius: 12px; overflow: hidden;
+  background: var(--accent-soft);
+}
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumb.none { display: flex; align-items: center; justify-content: center; color: var(--accent); }
+.thumb.none svg { width: 48px; height: 48px; opacity: .45; }
+.result h3 { font: 600 22px/1.25 var(--serif); letter-spacing: -0.01em; margin: 2px 0 8px; }
+.result h3 a { color: inherit; text-decoration: none; }
+.result h3 a:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: 15px; margin-bottom: 10px; }
+.match { margin: 0; }
+.match .got { color: var(--ok); font-weight: 700; }
+.match .buy { color: var(--warn); }
+.match.all .got { font-weight: 700; }
+.listing { margin: 0; color: var(--muted); font-size: 15px; }
+.allergens { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+.caveat { font-size: 14px; color: var(--warn); margin: 4px 0 0; }
 
-.card {
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px;
+.acts { display: flex; gap: 8px; }
+.acts button {
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); padding: 0;
+  background: var(--surface); color: var(--muted); display: grid; place-items: center; cursor: pointer;
 }
-.card h3 { margin: 0 0 4px; font-size: 17px; letter-spacing: -0.01em; }
-.meta { color: var(--muted); font-size: 13px; display: flex;
-  flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; }
-.bar { height: 4px; background: var(--line); border-radius: 3px;
-  overflow: hidden; margin: 10px 0; }
-.bar i { display: block; height: 100%; background: var(--accent); }
-.need { font-size: 14px; }
-.need b { color: var(--warn); font-weight: 600; }
-.have-list { font-size: 13px; color: var(--muted); margin-top: 4px; }
-a.open {
-  display: inline-block; margin-top: 12px; color: var(--accent);
-  font-size: 14px; text-decoration: none; font-weight: 500;
+.acts button:hover { color: var(--accent); border-color: var(--accent); }
+.acts button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.acts button[aria-pressed="true"] svg path.fill { fill: currentColor; }
+.acts svg { width: 20px; height: 20px; }
+
+@media (max-width: 640px) {
+  .result { grid-template-columns: 88px 1fr; gap: 14px; }
+  .thumb { width: 88px; height: 88px; }
+  .thumb.none svg { width: 34px; height: 34px; }
+  .acts { grid-column: 2; }
+  .chips { font-size: 17px; }
+  .tabs button { padding: 6px 10px; font-size: 14px; }
 }
-a.open:hover { text-decoration: underline; }
-.method { white-space: pre-wrap; margin-top: 10px; font-size: 14px; }
-.ing-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr));
-  gap: 2px 14px; margin-top: 10px; font-size: 14px; }
-.ing-grid span.no { color: var(--warn); }
-.ing-grid span.st { color: var(--muted); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1 class="brand">
-      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="15" fill="var(--accent)"/>
-        <g transform="translate(0 1.6)">
-          <rect fill="var(--on-accent)" x="21" y="17.4" width="22" height="5.2" rx="2.4"/>
-          <path fill="var(--on-accent)" d="M24.6 22.6h14.8c2.2 2.8 4.1 4.8 4.1 8.4v12A6.6 6.6 0 0 1 36.9 49.6H27.1A6.6 6.6 0 0 1 20.5 43V31c0-3.6 1.9-5.6 4.1-8.4z"/>
-          <rect fill="var(--accent)" x="22.6" y="35.2" width="18.8" height="2.1" rx="1.05"/>
-          <rect fill="var(--on-accent)" x="30.8" y="8.6" width="2.4" height="9.4" rx="1.2"/>
-          <path fill="var(--on-accent)" d="M31.6 12.6c-4.2-.4-7.3-4-6.9-8.2 4.2.4 7.3 4 6.9 8.2z"/>
-          <path fill="var(--on-accent)" d="M32.4 12.6c-.4-4.2 2.7-7.8 6.9-8.2.4 4.2-2.7 7.8-6.9 8.2z"/>
-        </g>
-      </svg>Pantry Chef<span>.</span></h1>
-    <div class="stats" id="stats">loading…</div>
+    <h1 class="brand"><a href="/">
+      <svg class="brand-mark" viewBox="11 1 40 59" aria-hidden="true">
+        <defs>
+          <pattern id="gingham" width="5" height="5" patternUnits="userSpaceOnUse">
+            <rect width="5" height="5" style="fill:var(--gingham-ground)"/>
+            <rect width="2.5" height="5" style="fill:var(--accent);opacity:var(--gingham-alpha)"/>
+            <rect width="5" height="2.5" style="fill:var(--accent);opacity:var(--gingham-alpha)"/>
+          </pattern>
+        </defs>
+        <path style="fill:var(--accent)" d="M18 31c0-3.3 2.2-5.5 5-5.5h18c2.8 0 5 2.2 5 5.5v20c0 4.4-3.1 7.5-7.5 7.5h-13C21.1 58.5 18 55.4 18 51z"/>
+        <rect style="fill:var(--bg);opacity:.35" x="21.6" y="33" width="2.6" height="17" rx="1.3"/>
+        <rect style="fill:var(--bg)" x="26.5" y="38" width="15" height="10" rx="2"/>
+        <path style="fill:url(#gingham);stroke:var(--accent);stroke-width:.8;stroke-linejoin:round" d="M16.5 26 20 18.2C22 13.6 42 13.6 44 18.2L47.5 26 46 28.4 44.5 26 43 28.4 41.5 26 40 28.4 38.5 26 37 28.4 35.5 26 34 28.4 32.5 26 31 28.4 29.5 26 28 28.4 26.5 26 25 28.4 23.5 26 22 28.4 20.5 26 19 28.4 17.5 26z"/>
+        <path style="stroke:var(--ok);stroke-width:1.7;stroke-linecap:round;fill:none" d="M26 23.4 15.2 6.8"/>
+        <path style="fill:var(--ok)" d="M19.6 13.4c-3.6-.1-6.2-2.2-6.9-5.2 3.4-.2 6.3 1.8 6.9 5.2z"/>
+        <path style="fill:var(--ok)" d="M20.4 14.8c.6-3.5 3-5.6 6-6-.1 3.3-2.4 5.8-6 6z"/>
+        <path style="fill:var(--ok)" d="M16.8 9.2c-2.6-1.3-3.7-3.7-3.3-6.3 2.4.9 3.8 3.3 3.3 6.3z"/>
+        <rect style="fill:var(--ink)" x="18.2" y="22.2" width="27.6" height="2.3" rx="1.15"/>
+      </svg>Pantry Chef</a></h1>
     <nav>
       <a href="/" aria-current="page">Search</a>
       <a href="/shopping">Shopping <span class="nav-count" id="shopCount" hidden></span></a>
@@ -238,7 +230,7 @@ a.open:hover { text-decoration: underline; }
     </nav>
   </header>
 
-  <div class="panel">
+  <main>
     <div class="tabs" role="tablist" aria-label="How would you like to search?">
       <button type="button" role="tab" id="tabIngredient" data-mode="ingredient"
               aria-selected="true" aria-controls="panelIngredient">By ingredient</button>
@@ -252,28 +244,23 @@ a.open:hover { text-decoration: underline; }
     <!-- Only the active tab's fields are sent, so a pantry left behind on the
          other tab never quietly filters a search by name, or the reverse. -->
     <div id="panelIngredient" role="tabpanel" aria-labelledby="tabIngredient">
+      <label class="ask" for="ing">What’s in your kitchen?</label>
       <div class="combo">
-        <label for="ing">What have you got?</label>
         <div class="chips" id="chips">
-          <input id="ing" autocomplete="off" placeholder="chicken thighs, garlic, lemon…"
-                 aria-label="Add an ingredient">
+          <input id="ing" autocomplete="off" placeholder="Add an ingredient, like chicken or lemon">
         </div>
         <div class="suggest" id="suggest" hidden></div>
       </div>
       <div class="quick" id="quick"></div>
-      <div class="controls">
-        <div>
-          <label for="missing">Willing to shop for <span class="value" id="missLabel">3</span></label>
-          <input type="range" id="missing" min="0" max="8" step="1" value="3">
-        </div>
-      </div>
+      <p class="note stats" id="stats">Loading your library…</p>
     </div>
 
     <div id="panelName" role="tabpanel" aria-labelledby="tabName" hidden>
+      <h2 class="ask">Find a recipe by name</h2>
       <div class="controls">
         <div class="combo pick">
           <label for="title">Recipe title</label>
-          <input type="text" id="title" autocomplete="off" placeholder="e.g. orange chicken"
+          <input type="text" id="title" autocomplete="off" placeholder="For example, orange chicken"
                  role="combobox" aria-expanded="false" aria-controls="titleSuggest"
                  aria-autocomplete="list">
           <button type="button" class="caret" id="titleOpen" tabindex="-1"
@@ -286,7 +273,7 @@ a.open:hover { text-decoration: underline; }
         </div>
         <div class="combo pick">
           <label for="author">Author</label>
-          <input type="text" id="author" autocomplete="off" placeholder="e.g. Sepsy"
+          <input type="text" id="author" autocomplete="off" placeholder="For example, Sepsy"
                  role="combobox" aria-expanded="false" aria-controls="authorSuggest"
                  aria-autocomplete="list">
           <button type="button" class="caret" id="authorOpen" tabindex="-1"
@@ -299,7 +286,7 @@ a.open:hover { text-decoration: underline; }
         </div>
         <div class="combo pick">
           <label for="book">Cookbook</label>
-          <input type="text" id="book" autocomplete="off" placeholder="e.g. Scone Queen"
+          <input type="text" id="book" autocomplete="off" placeholder="For example, Scone Queen"
                  role="combobox" aria-expanded="false" aria-controls="bookSuggest"
                  aria-autocomplete="list">
           <button type="button" class="caret" id="bookOpen" tabindex="-1"
@@ -312,69 +299,71 @@ a.open:hover { text-decoration: underline; }
         </div>
         <div>
           <label for="text">Anywhere in the recipe</label>
-          <input type="text" id="text" placeholder="e.g. traybake">
+          <input type="text" id="text" placeholder="For example, traybake">
         </div>
       </div>
+      <div class="actions"><button type="button" class="go" id="go">Find recipes</button></div>
     </div>
 
     <div id="panelFavourites" role="tabpanel" aria-labelledby="tabFavourites" hidden>
+      <h2 class="ask">Your favourites</h2>
       <p class="note fav-intro">Every recipe you have saved with the heart. The
-        filters below still apply — so this is also where to find a saved
-        vegetarian dinner that takes under half an hour.</p>
+        filters still apply, so this is also where to find a saved vegetarian
+        dinner that takes under half an hour.</p>
       <p class="note fav-missing" id="favMissing" hidden></p>
     </div>
 
-    <!-- Filters below the tabs, because they narrow every kind of search. -->
-    <div class="filters">
-      <div>
-        <label>Meal</label>
-        <div class="pills" id="meals"></div>
+    <!-- Filters narrow every kind of search. The row shows what is on; the
+         rest waits behind "More filters". -->
+    <div class="filter-row" id="filterRow" aria-label="Filters"></div>
+
+    <div class="panel filter-panel" id="filterPanel" hidden>
+      <div class="row">
+        <div id="missingWrap">
+          <label for="missing">Willing to buy <span class="value" id="missLabel">up to 3 things</span></label>
+          <input type="range" id="missing" min="0" max="8" step="1" value="3">
+        </div>
+        <div>
+          <label for="time">Time <span class="value" id="timeLabel">any</span></label>
+          <input type="range" id="time" min="0" max="180" step="5" value="0">
+        </div>
+        <div>
+          <label for="cuisine">Style of cooking</label>
+          <select id="cuisine"><option value="">Any style</option></select>
+        </div>
+        <div>
+          <label for="sort">Order by</label>
+          <select id="sort">
+            <option value="best">Best match</option>
+            <option value="quickest">Quickest first</option>
+            <option value="coverage">Most complete</option>
+          </select>
+        </div>
       </div>
       <div>
-        <label for="cuisine">Style of cooking</label>
-        <select id="cuisine"><option value="">Any style</option></select>
+        <label id="mealsLabel">Meal</label>
+        <div class="pills" id="meals" role="group" aria-labelledby="mealsLabel"></div>
       </div>
-      <div style="flex-basis:100%">
-        <label>Diet</label>
-        <div class="pills" id="diets"></div>
+      <div>
+        <label id="dietsLabel">Diet</label>
+        <div class="pills" id="diets" role="group" aria-labelledby="dietsLabel"></div>
       </div>
-      <div style="flex-basis:100%">
-        <label>Avoid <span class="value" id="avoidNote"></span></label>
-        <div class="pills avoid" id="allergens"></div>
+      <div>
+        <label id="avoidLabel">Avoid <span class="note" id="avoidNote"></span></label>
+        <div class="pills avoid" id="allergens" role="group" aria-labelledby="avoidLabel"></div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="noWait"> Skip recipes that rest overnight</label>
+        <label id="strictWrap" hidden
+               title="Drops any recipe containing an ingredient that could not be identified">
+          <input type="checkbox" id="strict"> Hide recipes with ingredients that weren’t recognised</label>
       </div>
     </div>
 
-    <div class="controls">
-      <div>
-        <label for="time">Time <span class="value" id="timeLabel">any</span></label>
-        <input type="range" id="time" min="0" max="180" step="5" value="0">
-      </div>
-      <div>
-        <label for="sort">Order by</label>
-        <select id="sort">
-          <option value="best">Best match</option>
-          <option value="quickest">Quickest first</option>
-          <option value="coverage">Most complete</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="actions">
-      <button class="go" id="go">Find recipes</button>
-      <button class="ghost" id="clear">Clear</button>
-      <label class="note" style="text-transform:none;letter-spacing:0;margin:0">
-        <input type="checkbox" id="noWait"> skip overnight recipes
-      </label>
-      <label class="note" id="strictWrap" hidden
-             style="text-transform:none;letter-spacing:0;margin:0"
-             title="Drops any recipe containing an ingredient we could not identify">
-        <input type="checkbox" id="strict"> strict: hide recipes with unrecognised ingredients
-      </label>
-    </div>
-  </div>
-
-  <div id="msg" class="note" style="margin-bottom:12px"></div>
-  <div id="results"></div>
+    <p class="count" id="count" hidden></p>
+    <p class="note" id="msg" role="status"></p>
+    <div id="results"></div>
+  </main>
 </div>
 
 <script src="/static/nav.js" defer></script>
