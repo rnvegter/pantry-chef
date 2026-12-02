@@ -204,7 +204,10 @@ def _collect_instructions(blocks: list[Block], start: int, stop: int) -> str:
     for i in range(start, min(stop, start + MAX_INSTRUCTION_BLOCKS)):
         block = blocks[i]
         text = block.text.strip()
-        if not text:
+        # An image block's text is where the photo lives in the book, not
+        # prose. The next recipe's photo often sits above its title, inside
+        # this span, and would otherwise become the method's last step.
+        if not text or block.is_image:
             continue
         if block.is_heading and _normalise_heading(text) in METHOD_HEADERS:
             continue

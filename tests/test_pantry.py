@@ -1069,6 +1069,24 @@ def test_each_recipe_is_paired_with_its_photo(fixtures_exist):
     assert len(set(refs)) == len(refs), "and each gets a different one"
 
 
+def test_a_photo_is_never_read_as_a_method_step(fixtures_exist):
+    """A photo set above the next recipe's title sits inside this recipe's
+    method span. Its block carries the photo's location, not prose, so it
+    must not end up as the method's last step -- on the page, in cook mode,
+    or in what is sent to Mealie."""
+    recipes = find_recipes(read_book(FIXTURES / "small-kitchen-well.epub")[0])
+    assert len(recipes) == 5 and all(r.image_ref for r in recipes), \
+        "precondition: every fixture recipe has a photo, four of them below a method"
+    refs = {r.image_ref for r in recipes}
+    for recipe in recipes:
+        lines = recipe.instructions.splitlines()
+        assert lines, recipe.title
+        assert not refs & set(lines), f"{recipe.title}: {lines[-1]!r}"
+    # Pairing is unchanged: each recipe keeps the photo above its own title.
+    assert [r.image_ref for r in recipes] == [
+        f"OEBPS/images/photo{i}.jpg" for i in range(5)]
+
+
 def test_a_book_without_photos_yields_none(fixtures_exist):
     recipes = find_recipes(read_book(FIXTURES / "small-kitchen-loose.epub")[0])
     assert all(r.image_ref == "" for r in recipes)
