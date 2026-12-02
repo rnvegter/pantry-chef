@@ -25,6 +25,9 @@ Volume=pantry-chef-data:/data
 Environment=PANTRY_CHEF_DB=/data/pantry-chef.db
 # The folder picker is confined; /books is where the library is mounted.
 Environment=PANTRY_CHEF_BROWSE_ROOTS=/books
+# Optional: sending recipes to Mealie. MEALIE_URL and MEALIE_TOKEN in a file
+# only you can read (chmod 600); README "Sending recipes to Mealie".
+# EnvironmentFile=%h/.config/pantry-chef/mealie.env
 
 [Service]
 Restart=always

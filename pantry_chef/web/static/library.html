@@ -95,6 +95,11 @@ dialog .foot { padding: 14px 18px; border-top: 1px solid var(--line);
 .switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .switch input:disabled { opacity: .45; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .switch input, .switch input::after { transition: none; } }
+.mealie-books { margin-top: 14px; }
+.mealie-books > div { max-height: 420px; overflow: auto; margin-top: 8px; }
+.mealie-problems { margin: 10px 0 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
+.mealie-problems li { margin: 2px 0; }
+.mealie-problems a { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -174,6 +179,27 @@ dialog .foot { padding: 14px 18px; border-top: 1px solid var(--line);
     </div>
   </div>
 
+  <div class="panel" id="mealiePanel">
+    <h2>Mealie</h2>
+    <p class="note" id="mealieStatus" aria-live="polite">loading…</p>
+    <div id="mealieControls" hidden>
+      <div class="add">
+        <button class="go" id="mealieAll">Send every recipe</button>
+        <button class="ghost" id="mealieCancel" disabled>Stop</button>
+      </div>
+      <div class="progress" id="mealieProgress" hidden>
+        <div class="track idle" id="mealieTrack"><i id="mealieBar" style="width:0%"></i></div>
+        <div class="current" id="mealieCurrent"></div>
+        <div class="counts" id="mealieCounts"></div>
+        <ul class="mealie-problems" id="mealieProblems" hidden></ul>
+      </div>
+      <details class="mealie-books">
+        <summary class="note">Send one book</summary>
+        <div id="mealieBooks"><p class="note">loading…</p></div>
+      </details>
+    </div>
+  </div>
+
   <div class="panel" id="issuesPanel" hidden>
     <h2>Needs attention <span class="badge bad" id="issueCount"></span></h2>
     <div id="issues"></div>
@@ -194,5 +220,6 @@ dialog .foot { padding: 14px 18px; border-top: 1px solid var(--line);
 
 <script src="/static/nav.js" defer></script>
 <script src="/static/library.js" defer></script>
+<script src="/static/mealie.js" defer></script>
 </body>
 </html>

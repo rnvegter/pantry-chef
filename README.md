@@ -77,6 +77,7 @@ Lemon and Garlic Roast Chicken  [1]
 | `pantry-chef stats` | Size and quality of the index. |
 | `pantry-chef books` | Every book indexed, and anything that failed. |
 | `pantry-chef ingredients <prefix>` | Which ingredient names your library actually knows. |
+| `pantry-chef mealie --all` | Send recipes to a [Mealie](https://mealie.io) server; also `--book TITLE`, `--recipe ID`, `--dry-run`. |
 
 Useful search flags: `--title "lemon tart"`, `--author` (matches the author
 `--author`, `--book`, `--meal breakfast,lunch`, `--cuisine italian,french`,
@@ -161,6 +162,52 @@ The list lives in the index, not the browser, so the list you build on a laptop
 is the one on your phone in the shop. It is recomputed from its recipes each
 time, so correcting a recipe or changing its servings changes the list with
 it, and like favourites it survives a full re-index.
+
+## Sending recipes to Mealie
+
+[Mealie](https://mealie.io) is a self-hosted recipe manager with a meal
+planner and shopping lists. Pantry Chef finds the recipes in your books;
+Mealie is a good place to plan the week with them. The two connect through
+Mealie's API:
+
+```bash
+export MEALIE_URL=http://192.168.1.20:9000
+export MEALIE_TOKEN=eyJhbGciOi…        # Mealie: Profile → API Tokens
+```
+
+```bash
+pantry-chef mealie --book "Ottolenghi" --dry-run   # what would go
+pantry-chef mealie --book "Ottolenghi"
+pantry-chef mealie --all                           # the whole library
+```
+
+With the same two variables set where the web app runs, every recipe page
+gets **Send to Mealie** (then **Open in Mealie ↗**), and the Library page gets
+a Mealie panel: send everything, or one book at a time, in the background,
+with a running count and a list of anything that went wrong.
+
+What arrives is the recipe as Pantry Chef shows it:
+
+- **Your corrections included**, ingredients **in metric** (the book's own
+  metric figures where it prints them), the method **split into steps**, and
+  the book's **photo**.
+- **Meal types become Mealie categories**; the **book, cuisine, and
+  vegetarian/vegan become tags**, so Mealie can filter by cookbook. The
+  description says which book and page it came from.
+- **Only a time the book states is sent.** Pantry Chef's estimates are useful
+  for its own time filter, but Mealie would show them as the book's.
+
+Nothing is sent twice. What was sent is remembered, keyed like favourites, so
+a `--force` re-read does not forget it; and the memory is checked against
+Mealie before it is trusted, so a recipe you deleted there is sent again. If
+Mealie already has a recipe of the same name — from another book with the
+same recipe, or one you added by hand — that one is linked instead of copied.
+A wrong address or a refused token stops a run at once rather than failing
+every recipe in turn.
+
+Ingredients arrive as text lines. To have Mealie scale them and merge them
+into its shopping list, use **Parse** on the ingredients in Mealie's recipe
+editor.
 
 ## The recipe card
 
@@ -564,11 +611,11 @@ Worth knowing before you trust a result:
 .venv/bin/python -m pytest -q
 ```
 
-471 tests covering quantity parsing, ingredient canonicalisation, time
+492 tests covering quantity parsing, ingredient canonicalisation, time
 extraction, meal and cuisine classification, allergen and diet derivation,
 metric conversion, serving scaling, cook-mode timers, title casing and step
 splitting, photo extraction, downscaling and thumbnails, favourites, hand
-corrections, the shopping list, automatic indexing, block parsing, segmentation
+corrections, the shopping list, sending to Mealie, automatic indexing, block parsing, segmentation
 across all three book shapes, ingest, resumability, schema migration, failure
 isolation and diagnosis, background indexing jobs, search ranking, every filter,
 and the HTTP API end to end. `ruff` and `mypy` are configured and clean; both

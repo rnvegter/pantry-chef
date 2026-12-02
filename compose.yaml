@@ -51,6 +51,12 @@ services:
       # New books in /books are indexed on their own; the app looks every five
       # minutes. Minutes between looks, or "off":
       # PANTRY_CHEF_AUTO_INDEX: "30"
+      # Sending recipes to Mealie (README: "Sending recipes to Mealie"). Put the
+      # two values in .env beside this file; the token is a secret, so keep
+      # .env out of version control. Use Mealie's address as seen from inside
+      # this container: its LAN IP, not localhost.
+      MEALIE_URL: ${MEALIE_URL:-}
+      MEALIE_TOKEN: ${MEALIE_TOKEN:-}
     restart: unless-stopped
 
 volumes:

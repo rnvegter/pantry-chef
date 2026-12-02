@@ -312,6 +312,7 @@ async function load() {
         <button class="ghost" type="button" data-edit-open>Edit recipe</button>
         <button class="ghost" id="units">Show ${units === "metric" ? "original units" : "metric"}</button>
         <button class="ghost" id="print">Print</button>
+        ${r.mealie ? `<span id="mealieSlot">${mealieControl(r.mealie)}</span>` : ""}
       </div>
 
       ${r.time_is_estimate ? `<p class="source">The time is an estimate; the book doesn’t give one.
@@ -360,9 +361,45 @@ async function load() {
     window.PantryCook.open(current, servingsLabel(current));
   }
 
+  const mealieButton = document.getElementById("mealieSend");
+  if (mealieButton) mealieButton.onclick = sendToMealie;
+
   const undo = document.getElementById("undoEdits");
   if (undo) undo.onclick = undoEdits;
   if (location.hash === "#edit" && !window.PantryEdit.isOpen()) openEditor();
+}
+
+// --- Mealie -----------------------------------------------------------------------
+
+/** A link to the recipe in Mealie once it is there, otherwise a button to send it. */
+function mealieControl(state) {
+  return state.url
+    ? `<a class="ghost" id="mealieLink" href="${esc(state.url)}" target="_blank"
+         rel="noopener">Open in Mealie ↗</a>`
+    : `<button class="ghost" type="button" id="mealieSend">Send to Mealie</button>`;
+}
+
+async function sendToMealie() {
+  const button = document.getElementById("mealieSend");
+  button.disabled = true;
+  button.textContent = "Sending…";
+  try {
+    const res = await fetch(`/api/mealie/recipes/${recipeId}`, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || res.statusText);
+    current.mealie = { url: data.url };
+    document.getElementById("mealieSlot").innerHTML = mealieControl(current.mealie);
+    const notes = {
+      linked: "Mealie already had a recipe with this name, so that one is linked instead.",
+      already: "This recipe was already in Mealie.",
+    };
+    const note = [notes[data.status], data.message].filter(Boolean).join(" ");
+    if (note) noteSaved({ text: note });
+  } catch (err) {
+    button.disabled = false;
+    button.textContent = "Send to Mealie";
+    noteSaved({ text: `Not sent to Mealie: ${err.message}` });
+  }
 }
 
 // --- corrections ----------------------------------------------------------------
@@ -388,7 +425,8 @@ function noteSaved(result) {
   const el = document.getElementById("editNotice");
   if (!el) return;
   let text;
-  if (result.error) text = `Could not open the editor: ${result.error}`;
+  if (result.text) text = result.text;
+  else if (result.error) text = `Could not open the editor: ${result.error}`;
   else if (result.reverted || !result.changed.length) text = "This is the book’s version again.";
   else text = "Saved. Search, the filters and the allergen check now use your version.";
   if (result.folded && result.folded.length) {

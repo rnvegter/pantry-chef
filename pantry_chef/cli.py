@@ -252,6 +252,76 @@ def cmd_ingredients(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mealie(args: argparse.Namespace) -> int:
+    """Send recipes to a Mealie server."""
+    from . import mealie
+
+    target = db_path(args.db)
+    if not target.exists():
+        print(f"no database at {target} — index some books first", file=sys.stderr)
+        return 2
+    conn = db.connect(target)
+
+    if args.recipe:
+        ids = list(args.recipe)
+    else:
+        book_ids: list[int] | None = None
+        if args.book:
+            book_ids = []
+            for wanted in args.book:
+                rows = conn.execute(
+                    "SELECT id, title FROM books WHERE title LIKE ? OR path LIKE ?",
+                    (f"%{wanted}%", f"%{wanted}%")).fetchall()
+                if not rows:
+                    print(f"no indexed book matches {wanted!r} — see: pantry-chef books",
+                          file=sys.stderr)
+                    return 2
+                book_ids.extend(int(row["id"]) for row in rows)
+        elif not args.all:
+            print("say which recipes: --all, --book TITLE or --recipe ID", file=sys.stderr)
+            return 2
+        ids = mealie.recipe_ids(conn, book_ids=book_ids, min_confidence=args.min_confidence)
+
+    already = mealie.exported(conn)
+    print(f"{len(ids)} recipe{'' if len(ids) == 1 else 's'} selected, "
+          f"{sum(1 for i in ids if i in already)} of them sent before")
+    if args.dry_run:
+        for recipe_id in ids[:args.limit or None]:
+            recipe = get_recipe(conn, recipe_id)
+            if recipe:
+                mark = "·" if recipe_id in already else "+"
+                print(f"  {mark} {recipe_id:6d}  {display_title(recipe.title)[:60]:62} "
+                      f"{(recipe.book_title or '')[:40]}")
+        return 0
+
+    settings = mealie.settings_from_env()
+    if settings is None:
+        print(f"set {mealie.ENV_URL} and {mealie.ENV_TOKEN} to say which Mealie to use",
+              file=sys.stderr)
+        return 2
+
+    *_unused, green, yellow, red, reset = _colour(sys.stdout.isatty() and not args.no_colour)
+    marks = {"sent": f"{green}+{reset}", "already": "·", "linked": f"{yellow}={reset}",
+             "failed": f"{red}!{reset}"}
+
+    def show(outcome) -> None:
+        if args.quiet and outcome.status == "already":
+            return
+        note = f"  — {outcome.message}" if outcome.message else ""
+        print(f"  {marks[outcome.status]} {outcome.title[:60]}{note}")
+
+    try:
+        counts = mealie.send_many(conn, mealie.MealieClient(settings),
+                                  ids[:args.limit or None],
+                                  cache_root=target.parent, on_outcome=show)
+    except mealie.MealieError as err:
+        print(f"stopped: {err}", file=sys.stderr)
+        return 1
+    print(f"\nsent {counts['sent']}, already in Mealie {counts['already']}, "
+          f"linked to a recipe of the same name {counts['linked']}, failed {counts['failed']}")
+    return 1 if counts["failed"] else 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     """Run the local web app."""
     try:
@@ -349,6 +419,27 @@ def build_parser() -> argparse.ArgumentParser:
     p_ing.add_argument("prefix")
     p_ing.add_argument("--limit", type=int, default=25)
     p_ing.set_defaults(func=cmd_ingredients)
+
+    p_mealie = sub.add_parser(
+        "mealie", parents=[common],
+        help="send recipes to Mealie ($MEALIE_URL, $MEALIE_TOKEN)",
+        description="Copy recipes into a Mealie server, with photo, categories and tags. "
+                    "Recipes already there are skipped.")
+    which = p_mealie.add_mutually_exclusive_group()
+    which.add_argument("--all", action="store_true", help="every recipe in the library")
+    which.add_argument("--book", action="append", metavar="TITLE",
+                       help="recipes from books whose title or file name contains this "
+                            "(repeatable)")
+    which.add_argument("--recipe", action="append", type=int, metavar="ID",
+                       help="one recipe by id (repeatable)")
+    p_mealie.add_argument("--min-confidence", type=float, default=0.0,
+                          help="skip recipes the parser was less sure of")
+    p_mealie.add_argument("--limit", type=int, default=None, help="stop after N recipes")
+    p_mealie.add_argument("--dry-run", action="store_true",
+                          help="list what would be sent; send nothing")
+    p_mealie.add_argument("--quiet", action="store_true",
+                          help="do not list recipes that were already in Mealie")
+    p_mealie.set_defaults(func=cmd_mealie)
 
     p_serve = sub.add_parser("serve", help="run the local web app", parents=[common])
     p_serve.add_argument("--host", default="127.0.0.1")

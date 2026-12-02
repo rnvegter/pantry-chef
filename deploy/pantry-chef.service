@@ -25,6 +25,13 @@ Environment=PANTRY_CHEF_DB=/var/lib/pantry-chef/pantry-chef.db
 # so that path is opened explicitly rather than the whole filesystem.
 Environment=PANTRY_CHEF_BROWSE_ROOTS=/srv/cookbooks
 
+# Optional: sending recipes to Mealie. The token is a secret, so it lives in a
+# file only root can read rather than in this unit:
+#   MEALIE_URL=http://192.168.1.20:9000
+#   MEALIE_TOKEN=eyJhbGciOi...
+# in /etc/pantry-chef/mealie.env (chmod 600). The "-" makes the file optional.
+EnvironmentFile=-/etc/pantry-chef/mealie.env
+
 # Bound to loopback on purpose. Pantry Chef has no authentication of its own,
 # so nothing but the reverse proxy in front of it should be able to reach it.
 ExecStart=/opt/pantry-chef/.venv/bin/pantry-chef serve --host 127.0.0.1 --port 8077

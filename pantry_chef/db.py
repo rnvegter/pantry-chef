@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .models import Book, Recipe
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -91,6 +91,21 @@ CREATE TABLE IF NOT EXISTS shopping_extras (
     text     TEXT NOT NULL,
     done     INTEGER NOT NULL DEFAULT 0,
     added_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Recipes sent to a Mealie server, keyed like favourites so a re-index does
+-- not forget what is already there. `slug` is Mealie's address for the copy;
+-- whether it still exists is checked with Mealie itself before trusting it.
+CREATE TABLE IF NOT EXISTS mealie_exports (
+    book_path  TEXT NOT NULL,
+    title_key  TEXT NOT NULL,
+    occurrence INTEGER NOT NULL DEFAULT 1,
+    title      TEXT NOT NULL,              -- as it was sent, for reporting
+    slug       TEXT NOT NULL,
+    server     TEXT NOT NULL DEFAULT '',   -- the Mealie address it went to
+    url        TEXT NOT NULL DEFAULT '',   -- the recipe's page in Mealie
+    sent_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (book_path, title_key, occurrence)
 );
 
 CREATE TABLE IF NOT EXISTS books (
@@ -510,7 +525,7 @@ def title_key_sql(conn: sqlite3.Connection, alias: str = "r") -> str:
     return f"LOWER(TRIM({alias}.title))"
 
 
-KEYED_TABLES = ("favourites", "recipe_edits", "shopping_recipes")
+KEYED_TABLES = ("favourites", "recipe_edits", "shopping_recipes", "mealie_exports")
 
 
 def keyed_ids_sql(conn: sqlite3.Connection, table: str, columns: str = "ranked.id") -> str:

@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .. import db, edits, shopping
+from .. import db, edits, mealie, shopping
 from ..config import db_path
 from ..images import load_image, version_tag
 from ..jobs import (
@@ -326,6 +326,7 @@ def api_recipe(recipe_id: int, have: str = Q(default="", max_length=2000),
         data["edit"] = edits.state(conn, recipe_id)
         on_list = shopping.scale_on_list(conn, recipe_id)
         data["shopping"] = {"scale": on_list} if on_list is not None else None
+        data["mealie"] = _mealie_state(conn, recipe_id)
         return JSONResponse(data)
     finally:
         conn.close()
@@ -735,6 +736,133 @@ def api_job() -> JSONResponse:
 def api_cancel() -> JSONResponse:
     """Stop the running job after the book in flight."""
     return JSONResponse({"cancelled": manager.cancel(), **manager.snapshot()})
+
+
+# --- Mealie --------------------------------------------------------------------
+
+def _mealie_state(conn: sqlite3.Connection, recipe_id: int) -> dict | None:
+    """Whether the recipe page offers Mealie, and where the recipe is there."""
+    settings = mealie.settings_from_env()
+    if settings is None:
+        return None
+    sent = mealie.sent_to(conn, recipe_id)
+    current = sent if sent and sent.server == settings.url else None
+    return {"url": current.url if current else None}
+
+
+def _mealie_settings() -> mealie.Settings:
+    settings = mealie.settings_from_env()
+    if settings is None:
+        raise HTTPException(
+            status_code=409,
+            detail=f"no Mealie server is set up — set {mealie.ENV_URL} and {mealie.ENV_TOKEN} "
+                   "where Pantry Chef runs, then restart it")
+    return settings
+
+
+@app.get("/api/mealie")
+def api_mealie(check: bool = Q(default=False)) -> JSONResponse:
+    """Whether a Mealie server is set up, the export job, and with `check`, a live test."""
+    settings = mealie.settings_from_env()
+    data: dict[str, Any] = {
+        "configured": settings is not None,
+        "server": settings.url if settings else None,
+        "job": mealie.manager.snapshot(),
+    }
+    if settings and check:
+        try:
+            mealie.MealieClient(settings, timeout=10).group_slug()
+            data["reachable"], data["error"] = True, None
+        except mealie.MealieError as err:
+            data["reachable"], data["error"] = False, str(err)
+    return JSONResponse(data)
+
+
+@app.get("/api/mealie/books")
+def api_mealie_books() -> JSONResponse:
+    """Every indexed book with how many of its recipes are in Mealie already."""
+    settings = mealie.settings_from_env()
+    conn = get_conn()
+    try:
+        sent_ids = {rid for rid, sent in mealie.exported(conn).items()
+                    if settings and sent.server == settings.url}
+        per_book: dict[int, int] = {}
+        for row in conn.execute("SELECT id, book_id FROM recipes"):
+            if row["id"] in sent_ids:
+                per_book[row["book_id"]] = per_book.get(row["book_id"], 0) + 1
+        books = [{
+            "id": row["id"],
+            "title": row["title"] or Path(row["path"]).stem,
+            "author": row["author"],
+            "n_recipes": row["n_recipes"],
+            "n_sent": per_book.get(row["id"], 0),
+        } for row in conn.execute(
+            "SELECT id, title, author, path, n_recipes FROM books "
+            "WHERE status = 'indexed' AND n_recipes > 0 "
+            "ORDER BY title COLLATE NOCASE, path")]
+        return JSONResponse({"books": books})
+    finally:
+        conn.close()
+
+
+@app.post("/api/mealie/recipes/{recipe_id}")
+def api_mealie_send_recipe(recipe_id: int) -> JSONResponse:
+    """Send one recipe now. Answers with where it is in Mealie."""
+    settings = _mealie_settings()
+    conn = get_writable_conn()
+    try:
+        if not db.get_recipe_exists(conn, recipe_id):
+            raise HTTPException(status_code=404, detail="no such recipe")
+        outcome = mealie.send_recipe(conn, mealie.MealieClient(settings), recipe_id,
+                                     cache_root=Path(db_path()).parent)
+    finally:
+        conn.close()
+    if outcome.status == "failed":
+        raise HTTPException(status_code=502, detail=outcome.message)
+    return JSONResponse({"status": outcome.status, "url": outcome.url,
+                         "message": outcome.message})
+
+
+class MealieExportRequest(BaseModel):
+    """Which books to send; none listed means the whole library."""
+
+    book_ids: list[int] | None = Field(default=None, max_length=10000)
+
+
+@app.post("/api/mealie/export")
+def api_mealie_export(request: MealieExportRequest) -> JSONResponse:
+    """Start sending recipes in the background; poll GET /api/mealie for progress."""
+    settings = _mealie_settings()
+    if manager.running:
+        # A re-read gives every recipe a new id under the export's feet.
+        raise HTTPException(status_code=409,
+                            detail="the library is being indexed — send once that has finished")
+    conn = get_conn()
+    try:
+        ids = mealie.recipe_ids(conn, book_ids=request.book_ids)
+        if request.book_ids is None:
+            label = "the whole library"
+        elif len(request.book_ids) == 1:
+            row = conn.execute("SELECT title, path FROM books WHERE id = ?",
+                               (request.book_ids[0],)).fetchone()
+            label = (row["title"] or Path(row["path"]).stem) if row else "one book"
+        else:
+            label = f"{len(request.book_ids)} books"
+    finally:
+        conn.close()
+    if not ids:
+        raise HTTPException(status_code=400, detail="no recipes to send")
+    try:
+        return JSONResponse(mealie.manager.start(settings, db_path(), ids, label))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/api/mealie/export/cancel")
+def api_mealie_cancel() -> JSONResponse:
+    """Stop the export after the recipe in flight."""
+    return JSONResponse({"cancelled": mealie.manager.cancel(),
+                         "job": mealie.manager.snapshot()})
 
 
 @app.get("/recipe/{recipe_id}")
