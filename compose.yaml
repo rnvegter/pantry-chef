@@ -51,6 +51,9 @@ services:
       # New books in /books are indexed on their own; the app looks every five
       # minutes. Minutes between looks, or "off":
       # PANTRY_CHEF_AUTO_INDEX: "30"
+      # PDF and Kindle files over 400 MB are skipped as likely scans; EPUBs have
+      # no limit. Megabytes, or "off":
+      # PANTRY_CHEF_MAX_BOOK_MB: "1000"
       # Sending recipes to Mealie (README: "Sending recipes to Mealie"). Put the
       # two values in .env beside this file; the token is a secret, so keep
       # .env out of version control. Use Mealie's address as seen from inside

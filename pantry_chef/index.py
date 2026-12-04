@@ -9,10 +9,11 @@ a 500-book library after adding ten new ones costs ten books of work.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import sys
 import time
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,8 +23,36 @@ from .extract import format_of, is_supported, read_book
 from .models import Book, Recipe
 from .parse.segment import find_recipes
 
-# Books this large are almost always image-heavy scans; parsing them can stall.
-MAX_BYTES = 400 * 1024 * 1024
+logger = logging.getLogger(__name__)
+
+# A PDF or Kindle file this large is almost always a scan stored as images:
+# there is no text to find, and opening it whole can stall a worker. An EPUB is
+# different. Only its text documents are read, one at a time out of the zip,
+# and its photos are never opened while indexing, so a 440 MB book that is
+# large because of its photography indexes like any other and is not limited.
+ENV_MAX_MB = "PANTRY_CHEF_MAX_BOOK_MB"     # megabytes, or "off" for no limit
+DEFAULT_MAX_MB = 400
+STREAMED_FORMATS = frozenset({"epub", "kepub"})
+
+
+def size_limit(fmt: str, environ: Mapping[str, str] | None = None) -> int | None:
+    """The largest file of this format worth opening, in bytes; None for no limit."""
+    if fmt in STREAMED_FORMATS:
+        return None
+    raw = (environ if environ is not None else os.environ).get(ENV_MAX_MB, "").strip()
+    megabytes = float(DEFAULT_MAX_MB)
+    if raw.lower() in ("off", "none", "no", "false"):
+        return None
+    if raw:
+        try:
+            megabytes = float(raw)
+        except ValueError:
+            logger.warning("%s=%r is not a number of megabytes; using %d",
+                           ENV_MAX_MB, raw, DEFAULT_MAX_MB)
+    if megabytes <= 0:
+        return None
+    # Decimal megabytes, the unit the error message and file managers show.
+    return int(megabytes * 1_000_000)
 
 
 @dataclass(slots=True)
@@ -83,8 +112,10 @@ def parse_one(path_str: str, min_confidence: float = 0.4) -> BookResult:
         result = BookResult(
             path=str(path), sha256="", size_bytes=size, format=format_of(path)
         )
-        if size > MAX_BYTES:
-            result.error = f"file too large ({size / 1e6:.0f} MB)"
+        limit = size_limit(result.format)
+        if limit is not None and size > limit:
+            result.error = (f"file too large ({size / 1e6:.0f} MB; the limit for "
+                            f"{result.format.upper()} files is {limit / 1e6:.0f} MB)")
             return result
 
         result.sha256 = file_hash(path)

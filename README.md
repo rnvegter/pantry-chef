@@ -358,7 +358,7 @@ never have to touch the CLI if you'd rather not.
   | `BadZipFile` on an EPUB | DRM, or a truncated download | Remove DRM from your own copy (Calibre + DeDRM), or re-download |
   | Read fine, no recipes found | A scanned PDF — pages are images, so there is no text | Run OCR (Preview, Acrobat, `ocrmypdf`), then re-index |
   | `install pymupdf` | An optional dependency is missing | `pip install pymupdf` |
-  | File over 400 MB | Almost always a scan stored as images | OCR it, or leave it out |
+  | PDF or Kindle file over 400 MB | Almost always a scan stored as images. EPUBs have no limit: only their text is read, so a photo-heavy one indexes fine | OCR it, leave it out, or raise `PANTRY_CHEF_MAX_BOOK_MB` if it does have text |
   | Unsupported extension | Not a format we read | Convert it with Calibre |
 
   Books that read cleanly but produced nothing are shown too. They aren't
@@ -611,7 +611,7 @@ Worth knowing before you trust a result:
 .venv/bin/python -m pytest -q
 ```
 
-493 tests covering quantity parsing, ingredient canonicalisation, time
+496 tests covering quantity parsing, ingredient canonicalisation, time
 extraction, meal and cuisine classification, allergen and diet derivation,
 metric conversion, serving scaling, cook-mode timers, title casing and step
 splitting, photo extraction, downscaling and thumbnails, favourites, hand

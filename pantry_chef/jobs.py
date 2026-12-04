@@ -69,10 +69,12 @@ _DIAGNOSES: list[tuple[str, Diagnosis]] = [
          "Re-scan the folder to drop it from the library.")),
     (r"file too large",
      Diagnosis(
-         "The file is larger than the 400 MB safety limit, usually a scanned "
-         "book stored as images.",
-         "Such a book has no text to extract. Run OCR on it first, or leave "
-         "it out of the library.")),
+         "The PDF or Kindle file is larger than the safety limit (400 MB unless "
+         "PANTRY_CHEF_MAX_BOOK_MB says otherwise). A file that size is usually a "
+         "scanned book stored as images. EPUBs have no limit.",
+         "A scan has no text to extract: run OCR on it first, or leave it out. "
+         "If it does have text, raise PANTRY_CHEF_MAX_BOOK_MB and index it on "
+         "its own, with --workers 1.")),
     (r"no reader for",
      Diagnosis(
          "The file format is not supported.",

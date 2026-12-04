@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
 import time
 from dataclasses import replace
@@ -38,7 +39,7 @@ from pantry_chef.images import (
     thumbnail,
     version_tag,
 )
-from pantry_chef.index import ingest
+from pantry_chef.index import ENV_MAX_MB, ingest, size_limit
 from pantry_chef.jobs import (
     IndexJobManager,
     diagnose,
@@ -677,6 +678,45 @@ def test_strict_mode_drops_uncertain_recipes(indexed_db):
     conn = connect(indexed_db, read_only=True)
     strict, _i = search(conn, Query(free_from=["nuts"], strict_diet=True))
     assert all(r.n_unknown == 0 for r in strict)
+
+
+# --- the size limit ----------------------------------------------------------
+
+def test_an_epub_has_no_size_limit():
+    """An EPUB is read one text document at a time and its photos are not
+    opened, so a book that is large because of its photography must not be
+    refused. A 440 MB photo-heavy cookbook was, under a limit for all formats."""
+    for fmt in ("epub", "kepub"):
+        assert size_limit(fmt, {}) is None
+        assert size_limit(fmt, {ENV_MAX_MB: "1"}) is None
+
+
+def test_pdf_and_kindle_files_keep_the_limit_which_can_be_changed():
+    for fmt in ("pdf", "mobi", "azw3"):
+        assert size_limit(fmt, {}) == 400_000_000
+    assert size_limit("pdf", {ENV_MAX_MB: "1000"}) == 1_000_000_000
+    assert size_limit("pdf", {ENV_MAX_MB: " 2.5 "}) == 2_500_000
+    for off in ("off", "OFF", "0", "-1"):
+        assert size_limit("pdf", {ENV_MAX_MB: off}) is None, off
+    assert size_limit("pdf", {ENV_MAX_MB: "lots"}) == 400_000_000
+
+
+def test_the_limit_refuses_a_large_pdf_but_indexes_a_large_epub(
+        tmp_path, fixtures_exist, monkeypatch):
+    """Both fixture books are far above a one-kilobyte limit."""
+    books = tmp_path / "books"
+    books.mkdir()
+    for name in ("small-kitchen-well.epub", "small-kitchen.pdf"):
+        shutil.copy(FIXTURES / name, books / name)
+        assert (books / name).stat().st_size > 1_000, "precondition: above the limit"
+    monkeypatch.setenv(ENV_MAX_MB, "0.001")
+
+    report = ingest([books], tmp_path / "db.sqlite", workers=1)
+    assert report.indexed == 1 and report.failed == 1
+    (failed_path, error), = report.errors
+    assert failed_path.endswith(".pdf")
+    assert error.startswith("file too large (") and "limit for PDF files is 0 MB" in error
+    assert diagnose(error).cause.startswith("The PDF or Kindle file is larger")
 
 
 # --- failure diagnosis -----------------------------------------------------

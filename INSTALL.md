@@ -648,6 +648,15 @@ never (the switch on the Library page does the same without a restart):
 export PANTRY_CHEF_AUTO_INDEX=30      # minutes between looks, or "off"
 ```
 
+A PDF or Kindle file over 400 MB is skipped as "file too large": at that size
+it is almost always a scan with no text in it, and opening it whole can stall
+indexing. EPUBs have no limit, because only their text is read. If you do
+have a large PDF with real text in it, raise the limit (megabytes, or "off"):
+
+```bash
+export PANTRY_CHEF_MAX_BOOK_MB=1000
+```
+
 ---
 
 ## Where your data lives
@@ -688,7 +697,7 @@ Inside a container instead:
 docker compose run --rm pantry-chef sh -c "pip install pytest && pytest -q"
 ```
 
-493 tests should pass in about a minute. They generate their own sample
+496 tests should pass in about a minute. They generate their own sample
 cookbooks, so you do not need any books of your own to run them.
 
 The `dev` extra also installs the linter and the type checker, both of which
