@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .. import db, edits, mealie, shopping
+from .. import db, edits, mealie, prune, shopping
 from ..config import db_path
 from ..images import load_image, version_tag
 from ..jobs import (
@@ -608,6 +608,42 @@ def api_library() -> JSONResponse:
             "job": manager.snapshot(),
             "watch": watcher.status(),
         })
+    finally:
+        conn.close()
+
+
+# --- books whose files are gone ------------------------------------------------
+
+@app.get("/api/library/missing")
+def api_missing_books() -> JSONResponse:
+    """Indexed books no longer on disk, and folders too absent to judge."""
+    conn = get_conn()
+    try:
+        return JSONResponse(prune.survey(conn).as_dict())
+    finally:
+        conn.close()
+
+
+class RemoveMissingRequest(BaseModel):
+    book_ids: list[int] = Field(min_length=1, max_length=100000)
+
+
+@app.post("/api/library/missing/remove")
+def api_remove_missing(request: RemoveMissingRequest) -> JSONResponse:
+    """Remove books whose files are gone. Only books still missing are touched."""
+    if manager.running:
+        raise HTTPException(status_code=409,
+                            detail="the library is being indexed — remove once that has finished")
+    if mealie.manager.running():
+        raise HTTPException(
+            status_code=409,
+            detail="recipes are being sent to Mealie — remove once that has finished")
+    conn = get_writable_conn()
+    try:
+        books, recipes = prune.remove(conn, request.book_ids)
+        # What is still missing after the removal, so the page can redraw at once.
+        return JSONResponse({"removed": {"books": books, "recipes": recipes},
+                             **prune.survey(conn).as_dict()})
     finally:
         conn.close()
 

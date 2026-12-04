@@ -100,6 +100,8 @@ dialog .foot { padding: 14px 18px; border-top: 1px solid var(--line);
 .mealie-problems { margin: 10px 0 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
 .mealie-problems li { margin: 2px 0; }
 .mealie-problems a { color: var(--accent); }
+.missing-list ul { margin: 8px 0 0; padding-left: 18px; max-height: 320px; overflow: auto; }
+.missing-list li { margin: 3px 0; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -200,6 +202,19 @@ dialog .foot { padding: 14px 18px; border-top: 1px solid var(--line);
     </div>
   </div>
 
+  <div class="panel" id="missingPanel" hidden>
+    <h2>Books no longer on disk</h2>
+    <p class="note" id="missingSummary" aria-live="polite"></p>
+    <details class="missing-list" id="missingDetails" hidden>
+      <summary class="note">Show them</summary>
+      <ul id="missingList"></ul>
+    </details>
+    <div class="add" id="missingActions" hidden>
+      <button class="go" type="button" id="missingRemove">Remove from library</button>
+    </div>
+    <p class="note" id="missingUnreachable" hidden></p>
+  </div>
+
   <div class="panel" id="issuesPanel" hidden>
     <h2>Needs attention <span class="badge bad" id="issueCount"></span></h2>
     <div id="issues"></div>
@@ -221,5 +236,6 @@ dialog .foot { padding: 14px 18px; border-top: 1px solid var(--line);
 <script src="/static/nav.js" defer></script>
 <script src="/static/library.js" defer></script>
 <script src="/static/mealie.js" defer></script>
+<script src="/static/missing.js" defer></script>
 </body>
 </html>

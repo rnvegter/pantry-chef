@@ -78,6 +78,7 @@ Lemon and Garlic Roast Chicken  [1]
 | `pantry-chef books` | Every book indexed, and anything that failed. |
 | `pantry-chef ingredients <prefix>` | Which ingredient names your library actually knows. |
 | `pantry-chef mealie --all` | Send recipes to a [Mealie](https://mealie.io) server; also `--book TITLE`, `--recipe ID`, `--dry-run`. |
+| `pantry-chef prune` | List books whose files are gone; `--yes` removes them. Books in a missing or empty folder are left alone. |
 
 Useful search flags: `--title "lemon tart"`, `--author` (matches the author
 `--author`, `--book`, `--meal breakfast,lunch`, `--cuisine italian,french`,
@@ -389,6 +390,23 @@ books — nothing is removed from the index because a file cannot be seen.
 for good on a server. It runs inside the web app, so it only works while
 `pantry-chef serve` (or the container) is running.
 
+### Books you deleted or moved
+
+Because indexing only adds, a book you delete or move stays in the library —
+in search results and in the book menus — until you say otherwise. The Library
+page then shows **Books no longer on disk**, with the list and a **Remove from
+library** button. From the command line, `pantry-chef prune` lists them and
+`pantry-chef prune --yes` removes them.
+
+Two things keep this safe. A book counts as gone only when the folder it was
+in is there and not empty: an unmounted share looks exactly like an empty
+folder, so books under an empty or absent folder are left alone and the page
+says so. And what you made stays: favourites, corrections, the shopping list
+and the Mealie record are kept, and come back if the book returns to the same
+place. A book you moved is indexed again at its new place by the next look,
+and prune then removes the old entry; favourites and corrections are tied to
+the file's path, so they do not follow a move.
+
 ---
 
 ## How the extraction works
@@ -611,7 +629,7 @@ Worth knowing before you trust a result:
 .venv/bin/python -m pytest -q
 ```
 
-496 tests covering quantity parsing, ingredient canonicalisation, time
+508 tests covering quantity parsing, ingredient canonicalisation, time
 extraction, meal and cuisine classification, allergen and diet derivation,
 metric conversion, serving scaling, cook-mode timers, title casing and step
 splitting, photo extraction, downscaling and thumbnails, favourites, hand

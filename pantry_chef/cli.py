@@ -179,6 +179,39 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_prune(args: argparse.Namespace) -> int:
+    """List books whose files are gone; with --yes, remove them."""
+    from . import prune
+
+    target = db_path(args.db)
+    if not target.exists():
+        print(f"no database at {target}", file=sys.stderr)
+        return 2
+    conn = db.connect(target)
+    found = prune.survey(conn)
+
+    for folder, n in sorted(found.unreachable.items()):
+        print(f"left alone: {n} book{'' if n == 1 else 's'} under {folder}, which is "
+              "missing or empty (an unmounted share looks like this)")
+    if not found.missing:
+        print("no missing books: every indexed book is where it was")
+        return 0
+
+    recipes = sum(b.n_recipes for b in found.missing)
+    print(f"{len(found.missing)} book{'' if len(found.missing) == 1 else 's'} no longer on "
+          f"disk, with {recipes} recipe{'' if recipes == 1 else 's'}:")
+    for book in found.missing:
+        print(f"  {book.title[:60]:62} {book.n_recipes:4d}  {book.path}")
+    if not args.yes:
+        print("\nnothing removed. Run again with --yes to remove these books and their "
+              "recipes;\nfavourites, corrections and the shopping list are kept.")
+        return 0
+    books, removed = prune.remove(conn, [b.id for b in found.missing])
+    print(f"\nremoved {books} book{'' if books == 1 else 's'} and {removed} "
+          f"recipe{'' if removed == 1 else 's'}")
+    return 0
+
+
 def cmd_stats(args: argparse.Namespace) -> int:
     """Show what is in the database."""
     target = db_path(args.db)
@@ -408,6 +441,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_show = sub.add_parser("show", help="print one recipe", parents=[common])
     p_show.add_argument("recipe_id", type=int)
     p_show.set_defaults(func=cmd_show)
+
+    p_prune = sub.add_parser(
+        "prune", parents=[common],
+        help="remove books whose files are gone (lists them first)",
+        description="List indexed books whose files are no longer on disk, and with "
+                    "--yes remove them and their recipes. Books in a folder that is "
+                    "missing or empty, such as an unmounted share, are left alone.")
+    p_prune.add_argument("--yes", action="store_true", help="remove them; without it, only list")
+    p_prune.set_defaults(func=cmd_prune)
 
     p_stats = sub.add_parser("stats", help="summarise the database", parents=[common])
     p_stats.set_defaults(func=cmd_stats)
